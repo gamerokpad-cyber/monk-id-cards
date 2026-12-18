@@ -8,80 +8,94 @@
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--dark:#3b0f4f;--mid:#6b2a80;--light:#ae68ad;--gold:#d4a537;--ink:#2b2b8f;
-  --ui:#4a1a63;--bg:#f3f0f6;--line:#d9d1e0}
+  --ui:#2e1140;--acc:#5b2b78;--bg:#f6f4f1;--line:#e8e3dd;--mut:#7b7580;--tx:#1f1b24;--gd:#b8923a}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{margin:0;font-family:'Sarabun','Leelawadee UI','Tahoma',sans-serif;background:var(--bg);color:#222;font-size:15px}
-button,input,select{font:inherit}
+body{margin:0;font-family:'Sarabun','Leelawadee UI','Tahoma',sans-serif;background:var(--bg);color:var(--tx);font-size:15px;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-header{background:var(--ui);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
-header h1{font-size:18px;margin:0 auto 0 0;font-weight:700}
-.hb{background:transparent;color:#fff;border:1px solid #9b6bb6;border-radius:8px;padding:7px 12px}
-.hb:hover{background:#5d2a79}
-.chip{border:1px solid #9b6bb6;background:transparent;color:#e9dcf2;border-radius:99px;padding:6px 12px;font-size:13px}
-.chip.ok{background:#1f7a46;border-color:#1f7a46;color:#fff}
-.chip.warn{background:#f2b53a;border-color:#f2b53a;color:#3b2a00;font-weight:600}
+header{background:#ffffffe6;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--tx);padding:14px 32px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0 auto 0 0;font-weight:600;letter-spacing:.3px;display:flex;align-items:center;gap:12px}
+header h1::before{content:"";width:22px;height:2px;background:var(--gd);border-radius:2px}
+.hb{background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:7px 15px;font-size:14px;transition:.15s}
+.hb:hover{background:#f3efea;border-color:#d9d2c9}
+.chip{border:1px solid var(--line);background:#fff;color:var(--mut);border-radius:99px;padding:6px 14px;font-size:13px;transition:.15s}
+.chip:hover{border-color:#d3cbc2}
+.chip.ok{background:#eef6f0;border-color:#cfe4d5;color:#1f6b3d}
+.chip.warn{background:#fbf4e4;border-color:#efdcae;color:#7a5410}
 .menu{position:relative}
-.menu .pop{display:none;position:absolute;right:0;top:110%;background:#fff;color:#222;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px #0003;min-width:250px;padding:6px;z-index:30}
+.menu .pop{display:none;position:absolute;right:0;top:115%;background:#fff;color:var(--tx);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px -12px #2e114030;min-width:270px;padding:6px;z-index:30}
 .menu.open .pop{display:block}
-.pop button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 10px;border-radius:6px}
-.pop button:hover{background:#f1e9f6}
-.pop hr{border:0;border-top:1px solid #eee;margin:4px 0}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;padding:14px;align-items:start}
-.card-box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
-.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-#q{flex:1;min-width:200px;font-size:17px;padding:11px 14px;border:2px solid #cdbfd8;border-radius:10px}
-#q:focus{outline:none;border-color:var(--ui)}
-.btn{border:1px solid var(--ui);background:#fff;color:var(--ui);border-radius:8px;padding:8px 14px}
-.btn.pri{background:var(--ui);color:#fff;font-weight:700}
-.btn.big{font-size:17px;padding:12px 18px}
-.btn.danger{border-color:#b3261e;color:#b3261e}
+.pop button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;border-radius:8px;font-size:14px}
+.pop button:hover{background:#f5f1ec}
+.pop hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:28px;padding:32px;align-items:start;max-width:1400px;margin:0 auto}
+.card-box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;box-shadow:0 1px 2px #0000000a,0 14px 34px -22px #2e114030}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+#q{flex:1;min-width:200px;font-size:16px;padding:13px 18px;border:1px solid var(--line);background:#faf8f6;border-radius:12px;transition:.15s}
+#q:focus{outline:none;border-color:var(--acc);background:#fff;box-shadow:0 0 0 4px #5b2b7818}
+.btn{border:1px solid var(--line);background:#fff;color:var(--tx);border-radius:10px;padding:8px 16px;transition:.15s}
+.btn:hover{border-color:#cfc6bc;background:#faf8f6}
+.btn.pri{background:var(--ui);border-color:var(--ui);color:#fff;font-weight:600}
+.btn.pri:hover{background:#431a5c;border-color:#431a5c}
+.btn.big{font-size:16px;padding:12px 22px}
+.btn.danger{border-color:#f0cfcc;color:#b3261e}
+.btn.danger:hover{background:#fdf3f2}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.sub{display:flex;gap:10px;align-items:center;color:#666;font-size:13px;margin:0 0 10px;flex-wrap:wrap}
-.sub a{color:var(--ui);cursor:pointer;text-decoration:underline}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
-.item{display:flex;gap:10px;align-items:center;border:2px solid #e6dfec;border-radius:10px;padding:8px;background:#fff;cursor:pointer;position:relative}
-.item:hover{border-color:#b99bcc}
-.item.cur{border-color:var(--ui);background:#faf6fd}
-.item .ck{width:20px;height:20px;flex:none;accent-color:var(--ui)}
-.item .th{width:42px;height:56px;flex:none;border-radius:4px;background:#e8e2ee center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#a99bb6;font-size:22px}
+.sub{display:flex;gap:14px;align-items:center;color:var(--mut);font-size:13px;margin:0 0 14px;flex-wrap:wrap}
+.sub a{color:var(--acc);cursor:pointer;text-decoration:none;border-bottom:1px solid #5b2b7855}
+.sub a:hover{border-bottom-color:var(--acc)}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.item{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;cursor:pointer;position:relative;transition:.15s}
+.item:hover{border-color:#d3c8dc;box-shadow:0 6px 18px -12px #2e114040}
+.item.cur{border-color:var(--acc);background:#fbf9fd;box-shadow:0 0 0 1px var(--acc)}
+.item .ck{width:18px;height:18px;flex:none;accent-color:var(--acc)}
+.item .th{width:42px;height:56px;flex:none;border-radius:6px;background:#efebe6 center/cover no-repeat}
 .item .tx{min-width:0;flex:1}
-.item .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item .tx span{display:block;font-size:12.5px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item .ed{border:0;background:#f1e9f6;border-radius:6px;padding:6px 9px;color:var(--ui)}
-.empty{text-align:center;padding:40px 10px;color:#666;grid-column:1/-1}
-.empty .btn{margin-top:10px}
-aside{position:sticky;top:64px}
-aside h3{margin:0 0 6px;font-size:13px;color:#666;font-weight:600}
-.pvwrap{width:100%;overflow:hidden;margin-bottom:10px}
-.pv{width:85.6mm;height:54mm;transform-origin:0 0;box-shadow:0 1px 6px #0003}
-.sum{background:#f6f0fa;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px}
-.sum b{color:var(--ui);font-size:18px}
-.stack{display:flex;flex-direction:column;gap:8px}
-details{font-size:13px;color:#555;margin-top:10px}
+.item .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.item .tx span{display:block;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.item .ed{border:0;background:transparent;border-radius:8px;padding:6px 10px;color:var(--mut);font-size:13px}
+.item .ed:hover{background:#f3efea;color:var(--tx)}
+.empty{text-align:center;padding:64px 10px;color:var(--mut);grid-column:1/-1;line-height:1.9}
+.empty b{color:var(--tx);font-size:18px;font-weight:600}
+.empty .btn{margin-top:14px}
+aside{position:sticky;top:82px}
+aside h3{margin:0 0 8px;font-size:12px;color:var(--mut);font-weight:600;letter-spacing:1px;text-transform:uppercase}
+.pvwrap{width:100%;overflow:hidden;margin-bottom:16px}
+.pv{width:85.6mm;height:54mm;transform-origin:0 0;border-radius:3mm;box-shadow:0 2px 4px #0000001a,0 14px 28px -14px #2e114055;overflow:hidden}
+.sum{background:#f8f5f1;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0;font-size:14px;color:var(--mut)}
+.sum b{color:var(--ui);font-size:19px;font-weight:600}
+.stack{display:flex;flex-direction:column;gap:10px}
+details{font-size:13px;color:var(--mut);margin-top:14px;line-height:1.7}
+summary{cursor:pointer}
 /* modal */
-.modal{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-start;justify-content:center;z-index:60;overflow:auto;padding:20px}
+.modal{position:fixed;inset:0;background:#1f1b24a6;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;z-index:60;overflow:auto;padding:24px}
 .modal[hidden]{display:none}
-.modal .box{background:#fff;border-radius:14px;padding:18px;max-width:100%;margin:auto}
-.modal h2{margin:0 0 12px;font-size:18px;color:var(--ui)}
-.fgrid{display:grid;grid-template-columns:200px minmax(0,300px);gap:18px}
+.modal .box{background:#fff;border-radius:22px;padding:28px;max-width:100%;margin:auto;box-shadow:0 30px 80px -20px #1f1b2480}
+.modal h2{margin:0 0 16px;font-size:19px;font-weight:600;color:var(--ui)}
+.modal h3{font-weight:600;font-size:14px;color:var(--ui)}
+.fgrid{display:grid;grid-template-columns:200px minmax(0,300px);gap:22px}
 .fgrid.w{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));width:min(780px,86vw)}
-.fld{display:flex;flex-direction:column;gap:3px;font-size:13px;color:#444;margin-bottom:9px}
-.fld input,.fld select{padding:8px;border:1px solid #cfc5d8;border-radius:6px;font-size:15px;width:100%}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);margin-bottom:11px}
+.fld input,.fld select{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;width:100%;background:#faf8f6;color:var(--tx);transition:.15s}
+.fld input:focus,.fld select:focus,textarea:focus{outline:none;border-color:var(--acc);background:#fff;box-shadow:0 0 0 4px #5b2b7818}
 .fld.row{flex-direction:row;align-items:center;gap:8px}
 .fld.row input{width:auto}
-.fld input[type=color]{width:60px;height:34px;padding:0}
+.fld input[type=color]{width:60px;height:36px;padding:2px}
+textarea{border:1px solid var(--line);border-radius:12px;padding:12px;background:#faf8f6}
 .ph{width:200px}
-.ph canvas{width:200px;height:267px;border:2px dashed #b99bcc;border-radius:8px;display:block;background:#f6f0fa;cursor:grab;touch-action:none}
-.ph.drop canvas{background:#e6d6f0}
-.ph .row2{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
-.ph input[type=range]{width:100%;margin-top:6px}
-.hint{color:#666;font-size:12.5px;margin:4px 0}
-.mbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.ph canvas{width:200px;height:267px;border:1px dashed #c9bdd4;border-radius:14px;display:block;background:#faf8f6;cursor:grab;touch-action:none}
+.ph.drop canvas{background:#efe6f5;border-color:var(--acc)}
+.ph .row2{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.ph input[type=range]{width:100%;margin-top:8px;accent-color:var(--acc)}
+.hint{color:var(--mut);font-size:12.5px;margin:4px 0;line-height:1.7}
+.mbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center}
 .mbar .sp{flex:1}
-#msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;z-index:90;display:none;max-width:90vw}
+#msg{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ui);color:#fff;padding:12px 20px;border-radius:12px;z-index:90;display:none;max-width:90vw;box-shadow:0 14px 34px -10px #1f1b2480}
 /* print preview */
-#pvBar{display:none;position:fixed;left:0;right:0;top:0;height:54px;background:var(--ui);color:#fff;align-items:center;gap:12px;padding:0 14px;z-index:70}
-#sheetsWrap{display:none;position:fixed;left:0;right:0;top:54px;bottom:0;overflow:auto;background:#777;z-index:65;padding:14px 0}
+#pvBar{display:none;position:fixed;left:0;right:0;top:0;height:56px;background:var(--ui);color:#fff;align-items:center;gap:12px;padding:0 20px;z-index:70}
+#pvBar .hb{color:#fff;border-color:#ffffff44}
+#pvBar .hb:hover{background:#ffffff1a}
+#sheetsWrap{display:none;position:fixed;left:0;right:0;top:56px;bottom:0;overflow:auto;background:#6d6872;z-index:65;padding:14px 0}
 body.pv #pvBar{display:flex}
 body.pv #sheetsWrap{display:block}
 #sheets{zoom:.55}
@@ -107,7 +121,7 @@ body.pv #sheetsWrap{display:block}
 .b-logo img{max-width:100%;max-height:100%;object-fit:contain}
 .b-foot{position:absolute;left:3mm;right:3mm;bottom:3.6mm;text-align:center;color:#fff;font-weight:700;font-size:3.7mm;white-space:nowrap;overflow:hidden}
 
-@media (max-width:900px){.app{grid-template-columns:1fr}aside{position:static}.fgrid{grid-template-columns:1fr}.ph{margin:auto}}
+@media (max-width:900px){header{padding:12px 16px}.app{grid-template-columns:1fr;padding:16px}aside{position:static}.fgrid{grid-template-columns:1fr}.ph{margin:auto}}
 @page{size:A4;margin:0}
 @media print{
   body{background:#fff}
@@ -120,31 +134,31 @@ body.pv #sheetsWrap{display:block}
 </head>
 <body>
 <header>
-  <h1>🪷 ทะเบียนพระสงฆ์ และพิมพ์บัตร</h1>
+  <h1>ทะเบียนพระสงฆ์ และพิมพ์บัตร</h1>
   <button class="chip" id="dbchip"></button>
   <div class="menu" id="dataMenu">
-    <button class="hb" id="dataBtn">📂 ข้อมูล ▾</button>
+    <button class="hb" id="dataBtn">ข้อมูล ▾</button>
     <div class="pop">
-      <button data-m="paste">📋 วางข้อมูลจาก Excel / Google Sheet</button>
-      <button data-m="csvin">⬆ นำเข้าไฟล์ CSV</button>
-      <button data-m="bulk">🖼 นำเข้ารูปหลายไฟล์ (จับคู่จากชื่อไฟล์)</button>
+      <button data-m="paste">วางข้อมูลจาก Excel / Google Sheet</button>
+      <button data-m="csvin">นำเข้าไฟล์ CSV</button>
+      <button data-m="bulk">นำเข้ารูปหลายไฟล์ (จับคู่จากชื่อไฟล์)</button>
       <hr>
-      <button data-m="csvout">⬇ ส่งออก Excel (CSV)</button>
-      <button data-m="bk">💾 ดาวน์โหลดไฟล์สำรอง (รวมรูป)</button>
-      <button data-m="bkin">♻ เปิดไฟล์สำรอง</button>
+      <button data-m="csvout">ส่งออก Excel (CSV)</button>
+      <button data-m="bk">ดาวน์โหลดไฟล์สำรอง (รวมรูป)</button>
+      <button data-m="bkin">เปิดไฟล์สำรอง</button>
       <hr>
-      <button data-m="demo">🧪 ใส่ข้อมูลตัวอย่าง (ข้อมูลปลอม)</button>
-      <button data-m="undemo">🧹 ลบเฉพาะข้อมูลตัวอย่าง</button>
-      <button data-m="clear" style="color:#b3261e">🗑 ลบข้อมูลทั้งหมด</button>
+      <button data-m="demo">ใส่ข้อมูลตัวอย่าง (ข้อมูลปลอม)</button>
+      <button data-m="undemo">ลบเฉพาะข้อมูลตัวอย่าง</button>
+      <button data-m="clear" style="color:#b3261e">ลบข้อมูลทั้งหมด</button>
     </div>
   </div>
-  <button class="hb" id="btnSet">⚙ ตั้งค่า</button>
+  <button class="hb" id="btnSet">ตั้งค่า</button>
 </header>
 
 <div class="app">
 <main class="card-box">
   <div class="tools">
-    <input id="q" type="search" placeholder="🔍 พิมพ์ค้นหา ชื่อ / วัด / อำเภอ ...">
+    <input id="q" type="search" placeholder="พิมพ์ค้นหา ชื่อ / วัด / อำเภอ ...">
     <button class="btn pri big" id="btnAdd">＋ เพิ่มพระ</button>
   </div>
   <p class="sub"><span id="count"></span> <a id="selAll">ติ๊กทั้งหมดที่แสดง</a> <a id="selNone">ล้างที่ติ๊ก</a></p>
@@ -158,17 +172,17 @@ body.pv #sheetsWrap{display:block}
   <div class="pvwrap"><div class="pv" id="prevB"></div></div>
   <div class="sum" id="sum"></div>
   <div class="stack">
-    <button class="btn pri big" id="btnPrint">🖨 พิมพ์ที่ติ๊กไว้</button>
-    <button class="btn" id="btnPv">👁 ดูตัวอย่างหน้ากระดาษ</button>
+    <button class="btn pri big" id="btnPrint">พิมพ์ที่ติ๊กไว้</button>
+    <button class="btn" id="btnPv">ดูตัวอย่างหน้ากระดาษ</button>
   </div>
   <details><summary>วิธีตั้งค่าในหน้าต่างพิมพ์</summary>
-    ขนาดกระดาษ <b>A4</b> • ขนาด <b>100% (Actual size)</b> อย่าเลือก “พอดีหน้า” • ขอบ <b>ไม่มี (None)</b> • เปิด “กราฟิกพื้นหลัง” • พิมพ์สองหน้า เลือก <b>พลิกด้านยาว (Long edge)</b><br>ลองพิมพ์ 1 แผ่นก่อน แล้วส่องกับแสงดูว่าหน้า-หลังตรงกันไหม ถ้าเหลื่อมให้ปรับที่ ⚙ ตั้งค่า
+    ขนาดกระดาษ <b>A4</b> • ขนาด <b>100% (Actual size)</b> อย่าเลือก “พอดีหน้า” • ขอบ <b>ไม่มี (None)</b> • เปิด “กราฟิกพื้นหลัง” • พิมพ์สองหน้า เลือก <b>พลิกด้านยาว (Long edge)</b><br>ลองพิมพ์ 1 แผ่นก่อน แล้วส่องกับแสงดูว่าหน้า-หลังตรงกันไหม ถ้าเหลื่อมให้ปรับที่ ตั้งค่า
   </details>
 </aside>
 </div>
 
 <!-- print preview bar + sheets -->
-<div id="pvBar"><button class="hb" id="pvBack">← กลับ</button><span id="pvInfo" style="flex:1"></span><button class="btn pri" id="pvPrint">🖨 พิมพ์</button></div>
+<div id="pvBar"><button class="hb" id="pvBack">← กลับ</button><span id="pvInfo" style="flex:1"></span><button class="btn pri" id="pvPrint">พิมพ์</button></div>
 <div id="sheetsWrap"><div id="sheets"></div></div>
 
 <!-- add/edit modal -->
@@ -205,7 +219,7 @@ body.pv #sheetsWrap{display:block}
 
 <!-- settings modal -->
 <div class="modal" id="setModal" hidden><div class="box">
-  <h2>⚙ ตั้งค่า</h2>
+  <h2>ตั้งค่า</h2>
   <h3 style="margin:6px 0">ด้านหลังบัตร (เหมือนกันทุกใบ)</h3>
   <div class="fgrid w">
     <label class="fld">ข้อความด้านบน<input data-set="backTitle"></label>
@@ -249,7 +263,7 @@ body.pv #sheetsWrap{display:block}
   2) พิมพ์หน้า 1 ก่อน แล้วใส่แผ่นเดิมกลับเข้าเครื่อง <b>ด้วยวิธีเดียวกับที่ใช้พิมพ์ด้านหลังบัตรจริง</b> แล้วพิมพ์หน้า 2<br>
   3) <b>มองจากด้านที่มีสเกลตัวเลข</b> (หันให้ตัวเลขอ่านออก) ยกส่องแสง ดูว่าเส้นกากบาทอีกด้านพาดผ่านตัวเลขอะไร — เส้นตั้งอ่านจากสเกลแนวนอน, เส้นนอนอ่านจากสเกลแนวตั้ง (ขวา/ลง = บวก, ซ้าย/ขึ้น = ลบ, อ่านได้ละเอียดถึงครึ่ง มม.)<br>
   4) กรอกตัวเลขแล้วกด “ใช้ค่านี้” แล้วพิมพ์ทดสอบซ้ำ</p>
-  <div class="mbar" style="margin-top:6px"><button type="button" class="btn" id="calPrint">🖨 พิมพ์แผ่นทดสอบ (2 หน้า)</button></div>
+  <div class="mbar" style="margin-top:6px"><button type="button" class="btn" id="calPrint">พิมพ์แผ่นทดสอบ (2 หน้า)</button></div>
   <div class="fgrid w" style="margin-top:8px">
     <label class="fld">ค่าที่อ่านได้ แนวนอน (มม.)<input type="number" step="0.5" id="calDx" placeholder="เช่น 1.5 หรือ -2"></label>
     <label class="fld">ค่าที่อ่านได้ แนวตั้ง (มม.)<input type="number" step="0.5" id="calDy" placeholder="เช่น -1"></label>
@@ -262,12 +276,12 @@ body.pv #sheetsWrap{display:block}
     <label class="fld">พรีเซ็ตที่บันทึกไว้<select id="presetSel"></select></label>
   </div>
   <div class="mbar" style="margin-top:0">
-    <button type="button" class="btn" id="presetSave">💾 บันทึกค่าปัจจุบัน</button>
+    <button type="button" class="btn" id="presetSave">บันทึกค่าปัจจุบัน</button>
     <button type="button" class="btn" id="presetUse">ใช้พรีเซ็ตนี้</button>
     <button type="button" class="btn danger" id="presetDel">ลบ</button>
     <span class="sp"></span>
-    <button type="button" class="btn" id="presetExport">⬇ ส่งออกพรีเซ็ต</button>
-    <button type="button" class="btn" id="presetImport">⬆ นำเข้าพรีเซ็ต</button>
+    <button type="button" class="btn" id="presetExport">ส่งออกพรีเซ็ต</button>
+    <button type="button" class="btn" id="presetImport">นำเข้าพรีเซ็ต</button>
   </div>
   <div class="mbar"><span class="sp"></span><button class="btn pri" id="setClose">เสร็จสิ้น</button></div>
 </div></div>
@@ -282,7 +296,7 @@ body.pv #sheetsWrap{display:block}
 
 <!-- db file modal -->
 <div class="modal" id="dbModal" hidden><div class="box" style="max-width:520px">
-  <h2>💾 เก็บข้อมูลลงไฟล์ในเครื่อง</h2>
+  <h2>เก็บข้อมูลลงไฟล์ในเครื่อง</h2>
   <p>ตอนนี้ข้อมูลถูกบันทึกในเบราว์เซอร์อัตโนมัติ แต่ถ้าล้างประวัติเบราว์เซอร์หรือเปลี่ยนเครื่อง ข้อมูลจะหาย</p>
   <p>แนะนำให้<b>เชื่อมกับไฟล์</b>: เลือกที่เก็บไฟล์ครั้งเดียว หลังจากนั้นทุกการแก้ไขจะถูกเขียนลงไฟล์เองโดยไม่ต้องกดบันทึก (เก็บไว้ในโฟลเดอร์ที่มีการสำรอง เช่น OneDrive / Google Drive ได้)</p>
   <div class="stack">
@@ -354,10 +368,10 @@ async function syncFromFile(){
 }
 function renderStatus(){
   const b=$('#dbchip');
-  if(fhState==='ok'){b.className='chip ok';b.textContent='✔ บันทึกลงไฟล์ '+(fh&&fh.name||'');}
-  else if(fhState==='needperm'){b.className='chip warn';b.textContent='⚠ กดเพื่อเชื่อมไฟล์ '+(fh&&fh.name||'')+' อีกครั้ง';}
-  else if(S.rows.length){b.className='chip warn';b.textContent='⚠ ข้อมูลเก็บในเบราว์เซอร์เท่านั้น — กดเพื่อเก็บลงไฟล์';}
-  else{b.className='chip';b.textContent='💾 เก็บข้อมูลลงไฟล์';}
+  if(fhState==='ok'){b.className='chip ok';b.textContent='บันทึกลงไฟล์ '+(fh&&fh.name||'');}
+  else if(fhState==='needperm'){b.className='chip warn';b.textContent='กดเพื่อเชื่อมไฟล์ '+(fh&&fh.name||'')+' อีกครั้ง';}
+  else if(S.rows.length){b.className='chip warn';b.textContent='ข้อมูลเก็บในเบราว์เซอร์เท่านั้น — กดเพื่อเก็บลงไฟล์';}
+  else{b.className='chip';b.textContent='เก็บข้อมูลลงไฟล์';}
 }
 const hasFS=()=>'showSaveFilePicker' in window&&'showOpenFilePicker' in window;
 const JSONTYPES=[{description:'ไฟล์ฐานข้อมูลพระสงฆ์',accept:{'application/json':['.json']}}];
@@ -439,11 +453,11 @@ function renderList(){
   const rows=visible(),q=$('#q').value.trim();
   $('#list').innerHTML=rows.map(r=>`<div class="item ${r.id===curId?'cur':''}" data-id="${r.id}">
 <input type="checkbox" class="ck" ${r.on?'checked':''} title="ติ๊กเพื่อพิมพ์">
-<div class="th" style="${r.photo?`background-image:url(${r.photo})`:''}">${r.photo?'':'👤'}</div>
+<div class="th" style="${r.photo?`background-image:url(${r.photo})`:''}"></div>
 <div class="tx"><b>${esc(r.name)||'(ยังไม่มีชื่อ)'}</b><span>${esc([r.pos,r.temple].filter(Boolean).join(' · '))||'&nbsp;'}</span></div>
-<button class="ed" title="แก้ไข">✎</button></div>`).join('')||
+<button class="ed" title="แก้ไข">แก้ไข</button></div>`).join('')||
    (S.rows.length?`<div class="empty">ไม่พบ “${esc(q)}”<br><button class="btn pri" id="addFromQ">＋ เพิ่ม “${esc(q)}” เป็นรายการใหม่</button></div>`
-   :`<div class="empty"><div style="font-size:42px">🪷</div><b>ยังไม่มีรายชื่อพระสงฆ์</b><br>กด “＋ เพิ่มพระ” เพื่อเริ่มกรอกข้อมูลองค์แรก<br>หรือ <a style="color:var(--ui);cursor:pointer;text-decoration:underline" id="emptyPaste">วางข้อมูลจาก Excel</a> ที่มีอยู่แล้ว<br><button class="btn pri" id="demoBtn">🧪 ลองดูด้วยข้อมูลตัวอย่าง (ข้อมูลปลอม)</button></div>`);
+   :`<div class="empty"><b>ยังไม่มีรายชื่อพระสงฆ์</b><br>กด “＋ เพิ่มพระ” เพื่อเริ่มกรอกข้อมูลองค์แรก<br>หรือ <a style="color:var(--ui);cursor:pointer;text-decoration:underline" id="emptyPaste">วางข้อมูลจาก Excel</a> ที่มีอยู่แล้ว<br><button class="btn pri" id="demoBtn">ลองดูด้วยข้อมูลตัวอย่าง (ข้อมูลปลอม)</button></div>`);
   $('#count').textContent=`ทั้งหมด ${S.rows.length} องค์`+(q?` • พบ ${rows.length}`:'')+` • ใส่รูปแล้ว ${S.rows.filter(r=>r.photo).length}`;
   updateSummary();
 }
@@ -489,7 +503,7 @@ let ed=null;
 const cv=$('#cv');
 function drawPlaceholder(){
   const g=cv.getContext('2d');g.fillStyle='#f6f0fa';g.fillRect(0,0,270,360);g.fillStyle='#a58bb8';g.textAlign='center';
-  g.font='60px sans-serif';g.fillText('👤',135,160);g.font='16px sans-serif';
+  g.font='16px sans-serif';
   g.fillText('ลากรูปมาวางที่นี่',135,205);g.fillText('หรือกด Ctrl+V / คลิก',135,230);
 }
 function drawC(){if(ed&&ed.im){ed.dim=drawCrop(cv,ed.im,ed.zoom,ed.cx,ed.cy);$('#zoom').disabled=false;}else{drawPlaceholder();$('#zoom').disabled=true;}}
