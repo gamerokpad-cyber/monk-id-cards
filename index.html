@@ -6,6 +6,7 @@
 <title>ทะเบียนพระสงฆ์ และพิมพ์บัตรประจำตัว</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <style>
 :root{--dark:#3b0f4f;--mid:#6b2a80;--light:#ae68ad;--gold:#d4a537;--ink:#2b2b8f;
   --ui:#2e1140;--acc:#5b2b78;--bg:#f6f4f1;--line:#e8e3dd;--mut:#7b7580;--tx:#1f1b24;--gd:#b8923a}
@@ -105,6 +106,13 @@ body.pv #sheetsWrap{display:block}
 .tk{position:absolute;background:#000;display:block}
 .tk.h{width:4mm;height:.2mm}
 .tk.v{width:.2mm;height:4mm}
+/* login gate */
+body.locked header,body.locked .app{display:none}
+#loginModal{z-index:100;background:#f6f4f1;align-items:center}
+#loginModal .box{width:min(380px,92vw);text-align:center}
+#loginModal input{width:100%;padding:13px 16px;border:1px solid var(--line);border-radius:12px;font-size:16px;background:#faf8f6;margin:6px 0 12px}
+#loginModal input:focus{outline:none;border-color:var(--acc);background:#fff;box-shadow:0 0 0 4px #5b2b7818}
+#loginErr{color:#b3261e;font-size:13.5px;min-height:20px;margin:0 0 8px}
 
 /* ===== card ===== */
 .card{position:relative;width:85.6mm;height:54mm;overflow:hidden;background:#fff;border-radius:3.2mm;font-family:'Sarabun','Leelawadee UI','Tahoma',sans-serif;line-height:1.3}
@@ -142,7 +150,7 @@ body.pv #sheetsWrap{display:block}
 }
 </style>
 </head>
-<body>
+<body class="locked">
 <header>
   <h1>ทะเบียนพระสงฆ์ และพิมพ์บัตร</h1>
   <button class="chip" id="dbchip"></button>
@@ -155,14 +163,10 @@ body.pv #sheetsWrap{display:block}
       <hr>
       <button data-m="csvout">ส่งออก Excel (CSV)</button>
       <button data-m="bk">ดาวน์โหลดไฟล์สำรอง (รวมรูป)</button>
-      <button data-m="bkin">เปิดไฟล์สำรอง</button>
-      <hr>
-      <button data-m="demo">ใส่ข้อมูลตัวอย่าง (ข้อมูลปลอม)</button>
-      <button data-m="undemo">ลบเฉพาะข้อมูลตัวอย่าง</button>
-      <button data-m="clear" style="color:#b3261e">ลบข้อมูลทั้งหมด</button>
     </div>
   </div>
   <button class="hb" id="btnSet">ตั้งค่า</button>
+  <button class="hb" id="btnOut">ออกจากระบบ</button>
 </header>
 
 <div class="app">
@@ -194,6 +198,15 @@ body.pv #sheetsWrap{display:block}
 <!-- print preview bar + sheets -->
 <div id="pvBar"><button class="hb" id="pvBack">← กลับ</button><span id="pvInfo" style="flex:1"></span><button class="btn pri" id="pvPrint">พิมพ์</button></div>
 <div id="sheetsWrap"><div id="sheets"></div></div>
+
+<!-- login (shared team password) -->
+<div class="modal" id="loginModal" hidden><form class="box" id="loginForm" autocomplete="off">
+  <h2>ทะเบียนพระสงฆ์</h2>
+  <p class="hint">กรอกรหัสผ่านของทีมเพื่อเข้าใช้งาน</p>
+  <input type="password" id="loginPw" placeholder="รหัสผ่าน" autocomplete="current-password">
+  <p id="loginErr"></p>
+  <button type="submit" class="btn pri big" id="loginBtn" style="width:100%">เข้าสู่ระบบ</button>
+</form></div>
 
 <!-- add/edit modal -->
 <div class="modal" id="formModal" hidden><form class="box" id="fForm" autocomplete="off">
@@ -354,10 +367,152 @@ let curId=null,fh=null,fhState='none',uid=0;
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const newId=()=>Date.now().toString(36)+(uid++)+Math.random().toString(36).slice(2,5);
+const newId=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);}));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function msg(t,ms=4500){const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',ms);}
 const sorted=()=>S.rows.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','th'));
+/* ================= cloud (Supabase) ================= */
+const SUPA_URL='https://luwiyffodqifjjhiewdh.supabase.co';
+const SUPA_KEY='sb_publishable_uN1_nyJBm0w-mrIOCUG37g_TqV1iNHv'; /* publishable key: ปลอดภัยเมื่อเปิด RLS (ไม่ใช่ secret key) */
+const TEAM_EMAIL='sutep888@gmail.com'; /* อีเมลหลังบ้านของบัญชีกลาง ผู้ใช้พิมพ์แค่รหัสผ่าน */
+const PROVS=['สงขลา','ยะลา','ปัตตานี','นราธิวาส'];
+let sb=null,cloud=false,cloudState='off',syncErr='',syncBusy=false,syncAgain=false,lastLoad=0;
+const synced=new Map(),photoCache=new Map();
+const nz=v=>{v=String(v==null?'':v).trim();return v===''?null:v;};
+const rowSig=(r,pp)=>JSON.stringify([r.name,r.pos,r.sect,r.temple,r.tambon,r.amphoe,r.province,r.cardno,pp]);
+const toDb=(r,pp)=>({id:r.id,name:String(r.name).trim(),pos:nz(r.pos),sect:nz(r.sect),temple:nz(r.temple),tambon:nz(r.tambon),amphoe:nz(r.amphoe),province:nz(r.province),card_no:nz(r.cardno),photo_path:pp||null,updated_at:new Date().toISOString()});
+const fromDb=x=>({id:x.id,name:x.name||'',pos:x.pos||'',sect:x.sect||'',temple:x.temple||'',tambon:x.tambon||'',amphoe:x.amphoe||'',province:x.province||'',cardno:x.card_no||'',file:'',photo:'',on:false,pp:x.photo_path||''});
+const blobToUrl=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>rej(f.error);f.readAsDataURL(b);});
+let renderT;const renderSoon=()=>{clearTimeout(renderT);renderT=setTimeout(renderAll,300);};
+function isDirty(){
+  const cur=new Set(S.rows.map(r=>r.id));
+  for(const id of synced.keys())if(!cur.has(id))return true;
+  return S.rows.some(r=>{if(!r.name||!r.name.trim())return false;const s=synced.get(r.id);return !s||rowSig(r,r.pp)!==s.sig||r.photo!==s.photo;});
+}
+async function cloudLoad(){
+  const {data,error}=await sb.from('monks').select('id,name,pos,sect,temple,tambon,amphoe,province,card_no,photo_path').order('name').range(0,4999);
+  if(error)throw error;
+  const old=new Map(S.rows.map(r=>[r.id,r]));
+  S.rows=data.map(x=>{
+    const r=fromDb(x),o=old.get(r.id);
+    if(o){r.on=o.on;r.file=o.file||'';if(o.pp===r.pp&&o.photo)r.photo=o.photo;}
+    if(!r.photo&&r.pp&&photoCache.has(r.pp))r.photo=photoCache.get(r.pp);
+    return r;
+  });
+  if(!S.rows.some(r=>r.id===curId))curId=null;
+  synced.clear();S.rows.forEach(r=>synced.set(r.id,{sig:rowSig(r,r.pp),photo:r.photo,pp:r.pp}));
+  lastLoad=Date.now();
+}
+async function loadPhotos(){
+  const todo=S.rows.filter(r=>r.pp&&!r.photo);let i=0,n=0;
+  const worker=async()=>{
+    while(i<todo.length){
+      const r=todo[i++],path=r.pp;
+      try{
+        let d=photoCache.get(path);
+        if(!d){
+          const {data,error}=await sb.storage.from('monk-photos').download(path);
+          if(error||!data)continue;
+          d=await blobToUrl(data);if(!safeImg(d))continue;photoCache.set(path,d);
+        }
+        if(r.pp===path&&!r.photo){r.photo=d;const s=synced.get(r.id);if(s)s.photo=d;}
+        if(++n%25===0)renderSoon();
+      }catch(e){}
+    }
+  };
+  await Promise.all([worker(),worker(),worker(),worker(),worker()]);
+  renderSoon();
+}
+async function syncOnce(){
+  const cur=new Map(S.rows.map(r=>[r.id,r]));
+  const dels=[...synced.keys()].filter(id=>!cur.has(id));
+  if(dels.length>3&&!confirm('จะลบ '+dels.length+' องค์ออกจากฐานข้อมูลกลาง (ทุกคนจะไม่เห็นอีก) ยืนยันไหม?\n\nกด “ยกเลิก” เพื่อยกเลิกการลบและโหลดข้อมูลกลับมา')){
+    await cloudLoad();renderAll();loadPhotos();return;
+  }
+  const bad=[],ups=[];
+  for(const r of S.rows){
+    if(!r.name||!r.name.trim())continue;
+    const s=synced.get(r.id),photoChanged=s?r.photo!==s.photo:!!r.photo;
+    if(s&&!photoChanged&&rowSig(r,r.pp)===s.sig)continue;
+    if(!PROVS.includes((r.province||'').trim())){bad.push(r.name+' (จังหวัดต้องเป็น 1 ใน 4 จังหวัด)');continue;}
+    ups.push({r,photoChanged,oldPp:r.pp||'',newPp:r.pp||''});
+  }
+  /* อัปโหลดรูปที่เปลี่ยน (ทีละ 4 ไฟล์) */
+  const pics=ups.filter(u=>u.photoChanged&&u.r.photo);
+  let pi=0;
+  const pw=async()=>{while(pi<pics.length){const u=pics[pi++];
+    const blob=await (await fetch(u.r.photo)).blob();
+    const path=u.r.id+'-'+Date.now().toString(36)+'.jpg';
+    const {error}=await sb.storage.from('monk-photos').upload(path,blob,{contentType:'image/jpeg',upsert:false});
+    if(error)throw error;
+    u.newPp=path;photoCache.set(path,u.r.photo);
+  }};
+  await Promise.all([pw(),pw(),pw(),pw()]);
+  ups.forEach(u=>{if(u.photoChanged&&!u.r.photo)u.newPp='';});
+  const okRow=u=>{u.r.pp=u.newPp;synced.set(u.r.id,{sig:rowSig(u.r,u.newPp),photo:u.r.photo,pp:u.newPp});
+    if(u.oldPp&&u.oldPp!==u.newPp){sb.storage.from('monk-photos').remove([u.oldPp]).catch(()=>{});photoCache.delete(u.oldPp);}};
+  for(let i=0;i<ups.length;i+=100){
+    const chunk=ups.slice(i,i+100);
+    const {error}=await sb.from('monks').upsert(chunk.map(u=>toDb(u.r,u.newPp)),{onConflict:'id'});
+    if(!error){chunk.forEach(okRow);continue;}
+    for(const u of chunk){ /* แยกหาแถวที่มีปัญหา */
+      const {error:e1}=await sb.from('monks').upsert(toDb(u.r,u.newPp),{onConflict:'id'});
+      if(e1){bad.push(u.r.name+' ('+(/duplicate|unique/i.test(e1.message)?'ชื่อ+วัดซ้ำกับรายการที่มีอยู่':e1.message)+')');
+        if(u.newPp&&u.newPp!==u.oldPp)sb.storage.from('monk-photos').remove([u.newPp]).catch(()=>{});}
+      else okRow(u);
+    }
+  }
+  for(let i=0;i<dels.length;i+=100){
+    const ids=dels.slice(i,i+100);
+    const {error}=await sb.from('monks').delete().in('id',ids);
+    if(error)throw error;
+    const paths=ids.map(id=>(synced.get(id)||{}).pp).filter(Boolean);
+    if(paths.length)sb.storage.from('monk-photos').remove(paths).catch(()=>{});
+    ids.forEach(id=>synced.delete(id));
+  }
+  if(bad.length)throw new Error('บันทึกไม่ได้ '+bad.length+' องค์: '+bad.slice(0,3).join(', ')+(bad.length>3?' …':''));
+}
+async function cloudSync(){
+  if(!cloud)return;
+  if(syncBusy){syncAgain=true;return;}
+  syncBusy=true;cloudState='saving';renderStatus();
+  try{do{syncAgain=false;await syncOnce();}while(syncAgain);cloudState='ok';syncErr='';}
+  catch(e){cloudState='err';syncErr=(e&&e.message)||String(e);msg('บันทึกขึ้นฐานข้อมูลกลางไม่สำเร็จ: '+syncErr,10000);}
+  syncBusy=false;renderStatus();
+}
+async function refresh(manual){
+  if(!cloud||syncBusy)return;
+  if(isDirty()){await cloudSync();if(cloudState==='err')return;}
+  cloudState='loading';renderStatus();
+  try{await cloudLoad();cloudState='ok';syncErr='';if(manual)msg('โหลดข้อมูลล่าสุดแล้ว ('+S.rows.length+' องค์)');}
+  catch(e){cloudState='err';syncErr=(e&&e.message)||String(e);}
+  renderAll();loadPhotos();
+}
+function lock(){document.body.classList.add('locked');$('#loginModal').hidden=false;$('#loginPw').value='';setTimeout(()=>$('#loginPw').focus(),30);}
+async function enter(){
+  $('#loginModal').hidden=true;document.body.classList.remove('locked');
+  cloud=true;cloudState='loading';renderStatus();
+  try{await cloudLoad();cloudState='ok';}catch(e){cloudState='err';syncErr=(e&&e.message)||String(e);msg('โหลดข้อมูลไม่สำเร็จ: '+syncErr,10000);}
+  renderAll();loadPhotos();
+}
+async function logout(){
+  if(isDirty()&&!confirm('ยังมีข้อมูลที่ยังไม่ได้บันทึกขึ้นฐานข้อมูลกลาง ออกจากระบบเลยไหม?'))return;
+  cloud=false;cloudState='off';await sb.auth.signOut();
+  S.rows=[];synced.clear();photoCache.clear();curId=null;renderAll();lock();
+}
+$('#btnOut').onclick=logout;
+$('#loginForm').onsubmit=async e=>{
+  e.preventDefault();const pw=$('#loginPw').value,err=$('#loginErr'),btn=$('#loginBtn');
+  if(!pw)return;if(!sb){err.textContent='ระบบยังไม่พร้อม ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้า';return;}
+  btn.disabled=true;err.textContent='';
+  const {error}=await sb.auth.signInWithPassword({email:TEAM_EMAIL,password:pw});
+  btn.disabled=false;
+  if(error){err.textContent=/invalid|credentials/i.test(error.message)?'รหัสผ่านไม่ถูกต้อง':'เข้าระบบไม่ได้: '+error.message;return;}
+  $('#loginPw').value='';await enter();
+};
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&cloud&&$('#formModal').hidden&&!syncBusy&&!isDirty()&&Date.now()-lastLoad>30000)refresh(false);
+});
 
 /* ================= storage (IndexedDB + optional file) ================= */
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('monkcards',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
@@ -367,13 +522,10 @@ const snapshot=()=>({app:'monkcards',v:2,updatedAt:S.updatedAt,rows:S.rows,set:S
 let saveT,warned=false;
 function save(){S.updatedAt=Date.now();clearTimeout(saveT);saveT=setTimeout(doSave,400);}
 async function doSave(){
-  const ok=await kvSet('state',snapshot());
-  if(!ok&&!warned&&fhState!=='ok'){warned=true;msg('เบราว์เซอร์บันทึกอัตโนมัติไม่ได้ — กรุณาเชื่อมไฟล์ หรือดาวน์โหลดไฟล์สำรอง',8000);}
-  if(fh&&fhState==='ok'){
-    try{const w=await fh.createWritable();await w.write(JSON.stringify(snapshot()));await w.close();}
-    catch(e){fhState='needperm';msg('เขียนลงไฟล์ไม่ได้ กดที่แถบด้านบนเพื่อเชื่อมไฟล์อีกครั้ง',7000);}
-  }
+  /* ข้อมูลพระอยู่ที่ฐานข้อมูลกลาง เก็บในเบราว์เซอร์เฉพาะการตั้งค่า (ไม่แตะ key 'state' เดิม) */
+  await kvSet('cfg',{set:S.set,last:S.last,updatedAt:S.updatedAt});
   renderStatus();
+  cloudSync();
 }
 /* รูปต้องเป็น data:image เท่านั้น (กันค่าแปลกปลอมจากไฟล์สำรองหลุดเข้า HTML/CSS) */
 const safeImg=s=>/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(String(s||''))?s:'';
@@ -402,10 +554,9 @@ async function syncFromFile(){
 }
 function renderStatus(){
   const b=$('#dbchip');
-  if(fhState==='ok'){b.className='chip ok';b.textContent='บันทึกลงไฟล์ '+(fh&&fh.name||'');}
-  else if(fhState==='needperm'){b.className='chip warn';b.textContent='กดเพื่อเชื่อมไฟล์ '+(fh&&fh.name||'')+' อีกครั้ง';}
-  else if(S.rows.length){b.className='chip warn';b.textContent='ข้อมูลเก็บในเบราว์เซอร์เท่านั้น — กดเพื่อเก็บลงไฟล์';}
-  else{b.className='chip';b.textContent='เก็บข้อมูลลงไฟล์';}
+  const m={loading:['','กำลังโหลดข้อมูลจากฐานข้อมูลกลาง…'],saving:['warn','กำลังบันทึกขึ้นฐานข้อมูลกลาง…'],
+    ok:['ok','ฐานข้อมูลกลาง • '+S.rows.length+' องค์ • กดเพื่อรีเฟรช'],err:['warn','มีปัญหา: '+syncErr+' • กดเพื่อลองใหม่']}[cloudState]||['','ยังไม่ได้เข้าสู่ระบบ'];
+  b.className=('chip '+m[0]).trim();b.textContent=m[1];
 }
 const hasFS=()=>'showSaveFilePicker' in window&&'showOpenFilePicker' in window;
 const JSONTYPES=[{description:'ไฟล์ฐานข้อมูลพระสงฆ์',accept:{'application/json':['.json']}}];
@@ -415,7 +566,7 @@ function openDbModal(){
   $('#dbRe').hidden=!(fh&&fhState==='needperm');
   $('#dbModal').hidden=false;
 }
-$('#dbchip').onclick=()=>{ if(fh&&fhState==='needperm')reconnect(); else openDbModal(); };
+$('#dbchip').onclick=()=>{ if(cloud)refresh(true); };
 async function reconnect(){
   try{if((await fh.requestPermission({mode:'readwrite'}))==='granted'){fhState='ok';await syncFromFile();renderAll();msg('เชื่อมไฟล์แล้ว');}else openDbModal();}
   catch(e){openDbModal();}
@@ -636,6 +787,7 @@ $('#f_temple').addEventListener('change',()=>{
 function saveForm(next){
   const v={};FORM_F.forEach(f=>v[f]=$('#f_'+f).value.trim());
   if(!v.name){msg('กรุณากรอกฉายา/ชื่อ');$('#f_name').focus();return;}
+  if(!PROVS.includes(v.province)){msg('จังหวัดต้องเป็น สงขลา ยะลา ปัตตานี หรือ นราธิวาส อย่างใดอย่างหนึ่ง');$('#f_province').focus();return;}
   let r=ed.id?S.rows.find(x=>x.id===ed.id):null;
   if(!r){r={id:newId(),file:'',photo:'',on:false};S.rows.push(r);}
   Object.assign(r,v);
@@ -909,24 +1061,23 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if(document.body.classList.contains('pv')){document.body.classList.remove('pv');return;}
     const m=$$('.modal').filter(x=>!x.hidden).pop();
-    if(m){if(m.id==='formModal')closeForm();else m.hidden=true;}
+    if(m&&m.id!=='loginModal'){if(m.id==='formModal')closeForm();else m.hidden=true;}
   }
 });
 (async function init(){
-  applyVars();syncSettingsUI();renderAll();
+  applyVars();syncSettingsUI();renderAll();renderStatus();
   loadImg(DEFAULT_LOGO).then(im=>{defLogo=whiteToAlpha(im);updatePreview();}).catch(()=>{});
-  let st=await kvGet('state');
-  if(st&&Array.isArray(st.rows)){adopt(st);}
-  fh=await kvGet('fh')||null;
-  if(fh){
-    try{
-      if((await fh.queryPermission({mode:'readwrite'}))==='granted'){fhState='ok';await syncFromFile();}
-      else fhState='needperm';
-    }catch(e){fhState='needperm';}
-  }
-  renderAll();
+  /* ตั้งค่าเครื่อง (สี ข้อความหัวบัตร พรีเซ็ตเครื่องพิมพ์) เก็บในเบราว์เซอร์นี้ ส่วนข้อมูลพระอยู่ที่ฐานข้อมูลกลาง */
+  let cfg=await kvGet('cfg');
+  if(!cfg){const st=await kvGet('state');if(st&&st.set)cfg={set:st.set,last:st.last,updatedAt:0};}
+  if(cfg){adopt({rows:[],set:cfg.set,last:cfg.last,updatedAt:cfg.updatedAt});S.rows=[];}
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(updatePreview);
   window.addEventListener('resize',updatePreview);
+  if(!window.supabase){lock();$('#loginErr').textContent='โหลดระบบไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้า';return;}
+  sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&cloud){cloud=false;cloudState='off';S.rows=[];synced.clear();renderAll();lock();}});
+  const {data}=await sb.auth.getSession();
+  if(data&&data.session)await enter();else lock();
 })();
 </script>
 </body>
