@@ -816,7 +816,15 @@ $('#f_temple').addEventListener('change',()=>{
     $('#f_'+k).value=vals.length===1?vals[0]:'';
   });
 });
+/* ช่องที่มีรายการแนะนำ: ตอนคลิกเข้าช่องให้เห็นรายการทั้งหมด (เบราว์เซอร์กรองตามตัวอักษรที่พิมพ์อยู่) — ค่าเดิมแสดงเป็นตัวจาง และคืนค่าเดิมถ้าไม่ได้เลือก/พิมพ์อะไร */
+['f_pos','f_sect','f_temple','f_tambon','f_amphoe'].forEach(id=>{
+  const el=$('#'+id);let old='',typed=false,oldPh=el.placeholder;
+  el.addEventListener('focus',()=>{old=el.value;typed=false;if(old){el.placeholder=old;el.value='';}});
+  el.addEventListener('input',()=>{typed=true;});
+  el.addEventListener('blur',()=>{if(!typed&&el.value===''&&old){el.value=old;}el.placeholder=oldPh;old='';});
+});
 function saveForm(next){
+  ['f_pos','f_sect','f_temple','f_tambon','f_amphoe'].forEach(id=>$('#'+id).dispatchEvent(new Event('blur'))); /* คืนค่าช่องที่ถูกล้างชั่วคราวก่อนอ่านค่า */
   const v={};FORM_F.forEach(f=>v[f]=$('#f_'+f).value.trim());
   if(!v.name){msg('กรุณากรอกฉายา/ชื่อ');$('#f_name').focus();return;}
   if(!PROVS.includes(v.province)){msg('จังหวัดต้องเป็น สงขลา ยะลา ปัตตานี หรือ นราธิวาส อย่างใดอย่างหนึ่ง');$('#f_province').focus();return;}
