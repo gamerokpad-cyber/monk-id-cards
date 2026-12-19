@@ -1113,7 +1113,10 @@ const SHEET_URL_RE=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
 const SS_KEY='monk-sheet-key',LS_APPLIED='monk-sheetsync',LS_URL='monk-sheet-url';
 let sheetUrl='';
 const appliedMap=()=>{try{return JSON.parse(localStorage.getItem(LS_APPLIED)||'{}')||{};}catch(e){return {};}};
-const nName=s=>String(s||'').replace(/[\s\u200b\u00a0.]/g,'').toLowerCase();
+/* ตัดช่องว่าง/จุด และยุบสระ-วรรณยุกต์ที่พิมพ์ซ้ำ (เช่น สุุชยา → สุชยา) */
+const nName=s=>String(s||'').replace(/[\s\u200b\u00a0.]/g,'').replace(/([\u0E31\u0E34-\u0E3A\u0E47-\u0E4E])\1+/g,'$1').toLowerCase();
+/* คอลัมน์ “สมณศักดิ์” ในชีทมักเป็น “ชื่อพร้อมสมณศักดิ์ (ตำแหน่ง)...” → เอาเฉพาะส่วนก่อนวงเล็บ */
+const posName=s=>String(s||'').replace(/[(（].*$/s,'').replace(/[.…]+\s*$/,'').trim();
 const nTemple=s=>String(s||'').replace(/\(.*?\)/g,'').replace(/[\s\u200b\u00a0]/g,'').replace(/^วัด/,'').toLowerCase();
 const mkEl=(t,css,txt)=>{const e=document.createElement(t);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;return e;};
 const mkBtn=(txt,cls)=>{const b=mkEl('button','',txt);b.type='button';b.className='btn'+(cls?' '+cls:'');return b;};
@@ -1175,7 +1178,9 @@ function buildSheetPlan(sheetRows){
   for(const r of S.rows){if(!r.name)continue;const k=nName(r.name);if(!byName.has(k))byName.set(k,[]);byName.get(k).push(r);}
   const ap=appliedMap(),perMonk=new Map(),unmatched=[];let same=0;
   for(const s of best.values()){
-    const cands=byName.get(nName(s.name))||[];
+    /* ทะเบียนอาจเก็บชื่อจากคอลัมน์ “ชื่อ (ฉายา)” หรือ “สมณศักดิ์” ของชีท จึงลองทั้งสองอย่าง */
+    const keys=[...new Set([nName(s.name),nName(posName(s.pos))].filter(k=>k.length>=4))];
+    const cands=[...new Set(keys.flatMap(k=>byName.get(k)||[]))];
     const exact=cands.filter(r=>nTemple(r.temple)===nTemple(s.temple));
     let r=null,sure=false,why='';
     if(exact.length===1){r=exact[0];sure=true;}
