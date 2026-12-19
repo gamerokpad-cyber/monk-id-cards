@@ -188,14 +188,10 @@ aside h3{color:#8a6a3a;letter-spacing:2px}
 .f-name .lb{font-weight:700;font-size:inherit;margin-right:1.2mm}
 .f-r{left:31.5mm;right:3.8mm;height:4.4mm;display:flex;gap:1.4mm;align-items:flex-end}
 .pr{display:flex;align-items:flex-end;min-width:0}
-.pr.a{flex:0 0 25.4mm}.pr.b{flex:1}
+.pr.a{flex:0 0 23mm}.pr.b{flex:1}
 .lb{color:#8d92a8;font-size:2.3mm;white-space:nowrap;margin-right:.8mm;line-height:1.5}
-/* ให้ข้อมูลเริ่มที่แนวเดียวกันทุกแถว (ป้ายชื่อแต่ละช่องกว้างไม่เท่ากัน) */
-.f-r .pr.a .lb,.f-r .pr[style*="flex:1"] .lb{min-width:8.2mm}
-.f-r .pr.b .lb{min-width:6.2mm}
-/* ช่องวัดยืดได้: เลขบัตรกว้างตามตัวเลข ที่เหลือให้ชื่อวัดที่ยาว */
-.f-r .pr.b.tp .lb{min-width:0}.f-r .pr.a.auto{flex:0 0 auto}.f-r .pr.a.auto .fv.cn{flex:none;min-width:13mm}
-.fv{flex:1;min-width:0;overflow:hidden;white-space:pre;border-bottom:.2mm solid #9aa0b4;font-size:2.5mm;font-weight:600;color:var(--ink);line-height:1.55;padding-left:.5mm}
+/* หัวข้อ (ป้าย) ของคอลัมน์ขวา วัด/อำเภอ เริ่มตรงกัน ส่วนข้อมูลหลังป้ายยืดตามความยาวได้ */
+.fv{flex:1;min-width:0;overflow:hidden;white-space:pre;border-bottom:.2mm solid #9aa0b4;font-size:2.5mm;font-weight:600;color:var(--ink);line-height:1.55;padding-left:.5mm;padding-right:.4mm}
 .fv.cn{font-size:3.1mm;font-weight:700;line-height:1.3}
 .f-foot{left:30.5mm;right:2mm;top:44.6mm;height:6.4mm;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:3.9mm;color:#ffd84d;white-space:pre;overflow:hidden}
 .b-title{top:3.5mm;left:30mm;right:3mm;text-align:center;color:#fff;font-weight:700;font-size:3.4mm;white-space:pre;overflow:hidden}
@@ -710,7 +706,7 @@ function frontHTML(r){
 <div class="f-photo" style="${bgImg(r.photo)}"></div>
 <div class="f-name" data-fit><span class="lb">ชื่อ-ฉายา</span>${esc(r.name)||'&nbsp;'}</div>
 <div class="f-r" style="top:20.7mm"><div class="pr" style="flex:1"><span class="lb">ตำแหน่ง</span>${fv(r.pos)}</div></div>
-<div class="f-r" style="top:26.6mm"><div class="pr a auto"><span class="lb">เลขบัตร</span>${fv(r.cardno,'cn')}</div><div class="pr b tp"><span class="lb">วัด</span>${fv(stripTemple(r.temple))}</div></div>
+<div class="f-r" style="top:26.6mm"><div class="pr a"><span class="lb">เลขบัตร</span>${fv(r.cardno,'cn')}</div><div class="pr b"><span class="lb">วัด</span>${fv(stripTemple(r.temple))}</div></div>
 <div class="f-r" style="top:32.5mm"><div class="pr a"><span class="lb">ตำบล</span>${fv(tam)}</div><div class="pr b"><span class="lb">อำเภอ</span>${fv(amp)}</div></div>
 <div class="f-r" style="top:38.4mm"><div class="pr a"><span class="lb">จังหวัด</span>${fv(prov)}</div></div>
 <div class="f-foot" data-fit>${esc(S.set.frontFoot)}</div></div>`;
@@ -725,7 +721,7 @@ function backHTML(prov){
 function fitAll(root){
   root.querySelectorAll('[data-fit]').forEach(el=>{
     el.style.fontSize='';let fs=parseFloat(getComputedStyle(el).fontSize),min=fs*.4,n=0;
-    while(el.scrollWidth>el.clientWidth+1&&fs>min&&n++<80){fs*=.97;el.style.fontSize=fs+'px';}
+    while(el.scrollWidth>el.clientWidth&&fs>min&&n++<80){fs*=.97;el.style.fontSize=fs+'px';}
   });
 }
 function whiteToAlpha(im){
