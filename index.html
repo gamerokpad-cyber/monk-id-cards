@@ -246,7 +246,7 @@ body.locked header,body.locked .app{display:none}
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
         <label class="fld">ตำบล<input id="f_tambon" list="dl-tambon"></label>
         <label class="fld">อำเภอ<input id="f_amphoe" list="dl-amphoe"></label>
-        <label class="fld">จังหวัด<input id="f_province" list="dl-province"></label>
+        <label class="fld">จังหวัด<select id="f_province"><option value="">เลือก</option><option>สงขลา</option><option>ยะลา</option><option>ปัตตานี</option><option>นราธิวาส</option></select></label>
       </div>
     </div>
   </div>
@@ -808,9 +808,13 @@ document.addEventListener('paste',e=>{
 });
 $('#f_temple').addEventListener('change',()=>{
   const t=$('#f_temple').value.trim().toLowerCase();if(!t)return;
-  const m=S.rows.find(r=>(r.temple||'').trim().toLowerCase()===t&&r.id!==(ed&&ed.id));
-  if(!m)return;
-  ['tambon','amphoe','province'].forEach(k=>{if(!$('#f_'+k).value.trim())$('#f_'+k).value=m[k]||'';});
+  const ms=S.rows.filter(r=>(r.temple||'').trim().toLowerCase()===t&&r.id!==(ed&&ed.id));
+  if(!ms.length)return;
+  /* เปลี่ยนวัดแล้วเปลี่ยนตำบล/อำเภอ/จังหวัดตามวัดนั้นทันที (ทับค่าเดิม) — ถ้าวัดชื่อซ้ำแล้วค่าไม่ตรงกัน ล้างช่องนั้นให้เลือกเอง */
+  ['tambon','amphoe','province'].forEach(k=>{
+    const vals=[...new Set(ms.map(r=>(r[k]||'').trim()).filter(Boolean))];
+    $('#f_'+k).value=vals.length===1?vals[0]:'';
+  });
 });
 function saveForm(next){
   const v={};FORM_F.forEach(f=>v[f]=$('#f_'+f).value.trim());
