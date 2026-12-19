@@ -231,6 +231,7 @@ aside h3{color:#8a6a3a;letter-spacing:2px}
       <button data-m="paste">วางข้อมูลจาก Excel / Google Sheet</button>
       <button data-m="csvin">นำเข้าไฟล์ CSV</button>
       <button data-m="bulk">นำเข้ารูปหลายไฟล์ (จับคู่จากชื่อไฟล์)</button>
+      <button data-m="sheet">ซิงค์รูปจากชีท (Google)</button>
       <hr>
       <button data-m="csvout">ส่งออก Excel (CSV)</button>
       <button data-m="bk">ดาวน์โหลดไฟล์สำรอง (รวมรูป)</button>
@@ -1105,6 +1106,176 @@ $('#fileBulk').onchange=async e=>{
   save();renderAll();
   msg(`ใส่รูปแล้ว ${ok} รูป`+(miss.length?` • จับคู่ไม่ได้ ${miss.length}: ${miss.slice(0,5).join(', ')}${miss.length>5?'...':''} (ตั้งชื่อไฟล์ให้ตรงกับชื่อพระ หรือคอลัมน์ “ชื่อไฟล์รูป”)`:'')+' • ถ้าครอปไม่สวย เปิดแก้ไขแล้วลากปรับได้',10000);
 };
+/* ================= ซิงค์รูปจากชีท (ผ่านสคริปต์ Google Apps Script ของผู้ใช้) =================
+   URL สคริปต์เก็บในฐานกลาง (app_settings key='photosync' ต้องล็อกอินถึงอ่านได้) ไม่ฝังในโค้ด
+   รหัสลับพิมพ์เอง เก็บเฉพาะ sessionStorage ของแท็บนี้ */
+const SHEET_URL_RE=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+const SS_KEY='monk-sheet-key',LS_APPLIED='monk-sheetsync',LS_URL='monk-sheet-url';
+let sheetUrl='';
+const appliedMap=()=>{try{return JSON.parse(localStorage.getItem(LS_APPLIED)||'{}')||{};}catch(e){return {};}};
+const nName=s=>String(s||'').replace(/[\s\u200b\u00a0.]/g,'').toLowerCase();
+const nTemple=s=>String(s||'').replace(/\(.*?\)/g,'').replace(/[\s\u200b\u00a0]/g,'').replace(/^วัด/,'').toLowerCase();
+const mkEl=(t,css,txt)=>{const e=document.createElement(t);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;return e;};
+const mkBtn=(txt,cls)=>{const b=mkEl('button','',txt);b.type='button';b.className='btn'+(cls?' '+cls:'');return b;};
+const INP_CSS='width:100%;box-sizing:border-box;padding:10px;border:1px solid #cfc6bc;border-radius:8px;font:inherit';
+function mkModal(width){
+  const m=document.createElement('div');m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
+  const box=document.createElement('div');box.className='box';box.style.width=width||'min(720px,94vw)';
+  m.append(box);document.body.append(m);m._cancel=()=>m.remove();
+  return {m,box};
+}
+async function loadSheetUrl(){
+  if(sheetUrl)return sheetUrl;
+  try{const {data,error}=await sb.from('app_settings').select('value').eq('key','photosync').maybeSingle();
+    if(!error&&data&&data.value&&SHEET_URL_RE.test(data.value.url||''))sheetUrl=data.value.url;}catch(e){}
+  if(!sheetUrl){try{const u=localStorage.getItem(LS_URL)||'';if(SHEET_URL_RE.test(u))sheetUrl=u;}catch(e){}}
+  return sheetUrl;
+}
+async function saveSheetUrl(u){
+  sheetUrl=u;try{localStorage.setItem(LS_URL,u);}catch(e){}
+  try{await sb.from('app_settings').upsert({key:'photosync',value:{url:u},updated_at:new Date().toISOString()},{onConflict:'key'});}catch(e){}
+}
+function askSheetCreds(){
+  return new Promise(res=>{
+    const {m,box}=mkModal('min(520px,94vw)');let fin=false;
+    const done=v=>{if(fin)return;fin=true;m.remove();res(v);};m._cancel=()=>done(false);
+    box.append(mkEl('h2','','ซิงค์รูปจากชีท'));
+    box.append(mkEl('p','margin:0 0 6px;color:#555','URL เว็บแอปของสคริปต์ (ลงท้าย /exec)'));
+    const u=mkEl('input',INP_CSS);u.placeholder='https://script.google.com/macros/s/.../exec';u.value=sheetUrl;box.append(u);
+    box.append(mkEl('p','margin:12px 0 6px;color:#555','รหัสลับของสคริปต์ (จำไว้เฉพาะแท็บนี้ ปิดแท็บแล้วถามใหม่)'));
+    const k=mkEl('input',INP_CSS);k.type='password';k.autocomplete='off';box.append(k);
+    const err=mkEl('p','color:#b3261e;margin:8px 0 0;min-height:1.2em','');box.append(err);
+    const bar=mkEl('div','display:flex;gap:10px;justify-content:flex-end;margin-top:16px');
+    const no=mkBtn('ยกเลิก'),ok=mkBtn('ต่อไป','pri');bar.append(no,ok);box.append(bar);
+    const go=async()=>{
+      const url=u.value.trim(),key=k.value.trim();
+      if(!SHEET_URL_RE.test(url)){err.textContent='URL ไม่ถูกต้อง ต้องขึ้นต้น https://script.google.com/macros/s/ และลงท้าย /exec';return;}
+      if(!key){err.textContent='กรุณาใส่รหัสลับ';return;}
+      sessionStorage.setItem(SS_KEY,key);if(url!==sheetUrl)await saveSheetUrl(url);done(true);
+    };
+    ok.onclick=go;no.onclick=()=>done(false);k.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go();}};
+    (sheetUrl?k:u).focus();
+  });
+}
+async function callSheet(params){
+  const q=new URLSearchParams(Object.assign({key:sessionStorage.getItem(SS_KEY)||''},params));
+  const r=await fetch(sheetUrl+'?'+q.toString());
+  let j;try{j=await r.json();}catch(e){throw new Error('สคริปต์ตอบกลับผิดปกติ (ตรวจ URL และการ Deploy)');}
+  if(!j||!j.ok){const em=(j&&j.error)||'สคริปต์ตอบกลับผิดปกติ';if(/รหัสลับ/.test(em))sessionStorage.removeItem(SS_KEY);throw new Error(em);}
+  return j;
+}
+function buildSheetPlan(sheetRows){
+  const best=new Map();
+  for(const s of sheetRows){
+    if(!s.name||/^ทดสอบ/.test(s.name.trim()))continue;
+    const key=nName(s.name)+'|'+nTemple(s.temple),o=best.get(key);
+    if(!o||String(s.ts)>String(o.ts))best.set(key,s);
+  }
+  const byName=new Map();
+  for(const r of S.rows){if(!r.name)continue;const k=nName(r.name);if(!byName.has(k))byName.set(k,[]);byName.get(k).push(r);}
+  const ap=appliedMap(),perMonk=new Map(),unmatched=[];let same=0;
+  for(const s of best.values()){
+    const cands=byName.get(nName(s.name))||[];
+    const exact=cands.filter(r=>nTemple(r.temple)===nTemple(s.temple));
+    let r=null,sure=false,why='';
+    if(exact.length===1){r=exact[0];sure=true;}
+    else if(exact.length>1)why='มีชื่อและวัดซ้ำกันหลายรายการในทะเบียน';
+    else if(cands.length===1){r=cands[0];sure=false;}
+    else if(cands.length>1)why='ชื่อตรง แต่วัดไม่ตรง (มี '+cands.length+' องค์ชื่อนี้)';
+    else why='ไม่พบชื่อนี้ในทะเบียน';
+    if(!r){unmatched.push({s,why});continue;}
+    const o=perMonk.get(r.id);if(!o||String(s.ts)>String(o.s.ts))perMonk.set(r.id,{r,s,sure});
+  }
+  const items=[];
+  for(const it of perMonk.values()){
+    if(ap[it.r.id]===it.s.fileId){same++;continue;}
+    const has=!!(it.r.photo||it.r.pp);
+    items.push({r:it.r,s:it.s,sure:it.sure,status:has?'replace':'new',checked:!has&&it.sure});
+  }
+  items.sort((a,b)=>(a.status==='new'?0:1)-(b.status==='new'?0:1)||(b.sure-a.sure));
+  return {items,unmatched,same,total:best.size};
+}
+async function applySheetPhotos(items,statusEl){
+  const total=items.length,q=items.slice(),ap=appliedMap(),fail=[];let ok=0,n=0;
+  const worker=async()=>{
+    while(q.length){
+      const it=q.shift();
+      try{
+        const j=await callSheet({action:'photo',id:it.s.fileId});
+        if(!/^image\/(png|jpe?g|webp|gif)$/.test(j.mime||''))throw new Error('ไม่ใช่ไฟล์รูป');
+        const d=cropAuto(await loadImg('data:'+j.mime+';base64,'+j.data));
+        if(!safeImg(d))throw new Error('รูปไม่ถูกต้อง');
+        it.r.photo=d;ap[it.r.id]=it.s.fileId;ok++;
+      }catch(e){fail.push((it.r.name||'?')+' ('+((e&&e.message)||e)+')');}
+      statusEl.textContent='กำลังดึงรูป '+(++n)+' / '+total+' ...';
+    }
+  };
+  await Promise.all([worker(),worker(),worker()]);
+  try{localStorage.setItem(LS_APPLIED,JSON.stringify(ap));}catch(e){}
+  save();renderAll();
+  return {ok,fail};
+}
+function showSheetPlan(plan){
+  const {m,box}=mkModal();
+  box.append(mkEl('h2','','ซิงค์รูปจากชีท'));
+  const nNew=plan.items.filter(x=>x.status==='new').length,nRep=plan.items.length-nNew;
+  box.append(mkEl('p','margin:0 0 10px;line-height:1.7',
+    'อ่านจากชีท '+plan.total+' รายชื่อ • รูปใหม่ '+nNew+' • มีรูปอยู่แล้วแต่ในชีทเป็นรูปอื่น '+nRep+' • เคยนำเข้ารูปนี้แล้ว '+plan.same+' • จับคู่ไม่ได้ '+plan.unmatched.length));
+  box.append(mkEl('p','margin:0 0 10px;color:#555;font-size:13px','ติ๊กอัตโนมัติเฉพาะรูปใหม่ของคนที่จับคู่ได้ชัดเจน (ชื่อและวัดตรงกัน) ส่วนที่มีรูปอยู่แล้วหรือวัดไม่ตรงจะไม่ติ๊กให้ ติ๊กเองถ้าต้องการ'));
+  const list=mkEl('div','max-height:46vh;overflow:auto;border:1px solid #e5ded6;border-radius:10px;padding:4px 10px');
+  const boxes=[];
+  plan.items.forEach(it=>{
+    const row=mkEl('label','display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #f0ebe5;cursor:pointer');
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=it.checked;cb.style.marginTop='4px';boxes.push([cb,it]);
+    const t=mkEl('div','line-height:1.5');
+    t.append(mkEl('div','font-weight:600',it.r.name||'(ไม่มีชื่อ)'));
+    const tags=[];
+    if(it.status==='replace')tags.push('มีรูปอยู่แล้ว (จะทับรูปเดิม)');
+    if(!it.sure)tags.push('วัดไม่ตรง: ทะเบียน “'+(it.r.temple||'-')+'” / ชีท “'+(it.s.temple||'-')+'”');
+    t.append(mkEl('div','font-size:12px;color:'+(tags.length?'#b3261e':'#777'),(it.r.temple||'')+(tags.length?' • '+tags.join(' • '):'')));
+    row.append(cb,t);list.append(row);
+  });
+  if(!plan.items.length)list.append(mkEl('p','color:#777','ไม่มีรูปที่ต้องนำเข้า'));
+  box.append(list);
+  if(plan.unmatched.length){
+    const d=mkEl('details','margin-top:10px');d.append(mkEl('summary','cursor:pointer;color:#b3261e','จับคู่ไม่ได้ '+plan.unmatched.length+' รายการ (ดูรายละเอียด)'));
+    const ul=mkEl('div','font-size:13px;line-height:1.6;padding:6px 0;max-height:22vh;overflow:auto');
+    plan.unmatched.forEach(u=>ul.append(mkEl('div','',(u.s.name||'?')+' / '+(u.s.temple||'-')+' — '+u.why)));
+    d.append(ul);box.append(d);
+  }
+  const stat=mkEl('p','margin:10px 0 0;min-height:1.2em;color:#555','');box.append(stat);
+  const bar=mkEl('div','display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap');
+  const all=mkBtn('ติ๊กทั้งหมด'),none=mkBtn('ไม่ติ๊ก'),close=mkBtn('ปิด'),go=mkBtn('','pri');
+  const count=()=>boxes.filter(([c])=>c.checked).length;
+  const upd=()=>{const n=count();go.textContent='นำเข้ารูปที่ติ๊ก ('+n+')';go.disabled=!n;};
+  boxes.forEach(([c])=>c.onchange=upd);upd();
+  all.onclick=()=>{boxes.forEach(([c])=>c.checked=true);upd();};none.onclick=()=>{boxes.forEach(([c])=>c.checked=false);upd();};
+  close.onclick=()=>m.remove();
+  go.onclick=async()=>{
+    const sel=boxes.filter(([c])=>c.checked).map(([,it])=>it);if(!sel.length)return;
+    [all,none,close,go].forEach(b=>b.disabled=true);m._cancel=()=>{};
+    const {ok,fail}=await applySheetPhotos(sel,stat);
+    m.remove();
+    msg('ใส่รูปแล้ว '+ok+' รูป'+(fail.length?' • ไม่สำเร็จ '+fail.length+': '+fail.slice(0,3).join(', ')+(fail.length>3?'...':''):'')+' • กำลังบันทึกขึ้นฐานกลาง ถ้าครอปไม่สวยเปิดแก้ไขแล้วลากปรับได้',12000);
+  };
+  bar.append(all,none,close,go);box.append(bar);
+}
+let sheetBusy=false;
+async function sheetSync(){
+  if(sheetBusy)return;
+  if(!cloud||!sb){msg('ต้องเข้าสู่ระบบก่อน');return;}
+  sheetBusy=true;
+  try{
+    await loadSheetUrl();
+    if(!sheetUrl||!sessionStorage.getItem(SS_KEY)){if(!await askSheetCreds())return;}
+    msg('กำลังอ่านรายการจากชีท...',60000);
+    let j;
+    try{j=await callSheet({action:'list'});}
+    catch(e){sessionStorage.removeItem(SS_KEY);msg('ซิงค์ไม่สำเร็จ: '+((e&&e.message)||e)+' (กดซิงค์ใหม่เพื่อแก้ URL/รหัสลับ)',12000);return;}
+    $('#msg').style.display='none';
+    showSheetPlan(buildSheetPlan(j.rows||[]));
+  }finally{sheetBusy=false;}
+}
 const menu=$('#dataMenu');
 $('#dataBtn').onclick=e=>{e.stopPropagation();menu.classList.toggle('open');};
 document.addEventListener('click',()=>menu.classList.remove('open'));
@@ -1113,6 +1284,7 @@ menu.querySelector('.pop').onclick=e=>{
   if(m==='paste'){$('#pasteTa').value='';$('#pasteModal').hidden=false;$('#pasteTa').focus();}
   if(m==='csvin'){$('#fileCsv').value='';$('#fileCsv').click();}
   if(m==='bulk'){$('#fileBulk').value='';$('#fileBulk').click();}
+  if(m==='sheet')sheetSync();
   if(m==='bkin'){$('#fileBk').value='';$('#fileBk').click();}
   if(m==='bk')downloadBackup();
   if(m==='csvout'){
