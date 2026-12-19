@@ -1115,7 +1115,6 @@ menu.querySelector('.pop').onclick=e=>{
   if(m==='bulk'){$('#fileBulk').value='';$('#fileBulk').click();}
   if(m==='bkin'){$('#fileBk').value='';$('#fileBk').click();}
   if(m==='bk')downloadBackup();
-  if(m==='undemo'){const n=S.rows.filter(r=>r.demo).length;S.rows=S.rows.filter(r=>!r.demo);curId=null;save();renderAll();msg(n?`ลบข้อมูลตัวอย่าง ${n} องค์แล้ว`:'ไม่มีข้อมูลตัวอย่าง');}
   if(m==='csvout'){
     /* ค่าที่ขึ้นต้นด้วย = + - @ จะถูก Excel อ่านเป็นสูตร → ใส่ ' นำหน้า */
     const q=s=>{s=String(s||'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
@@ -1123,12 +1122,6 @@ menu.querySelector('.pop').onclick=e=>{
     download('รายชื่อพระสงฆ์.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));
   }
   menu.classList.remove('open');
-  if(m==='clear'&&S.rows.length){
-    const n=S.rows.length;
-    strongConfirm({title:'ลบข้อมูลพระสงฆ์ทั้งหมด?',detail:'จะลบทั้งหมด '+n+' องค์',
-      note:'ย้อนกลับไม่ได้ แนะนำให้ดาวน์โหลดไฟล์สำรองก่อน ถ้าบันทึกขึ้นฐานกลางต่อ ทุกคนจะไม่เห็นรายชื่อเหล่านี้อีก',word:'ลบทั้งหมด',okText:'ลบทั้งหมด '+n+' องค์'})
-    .then(ok=>{if(ok){S.rows=[];curId=null;save();renderAll();}});
-  }
 };
 
 /* ================= demo data (fake) ================= */
@@ -1325,7 +1318,28 @@ document.addEventListener('keydown',e=>{
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(updatePreview);
   window.addEventListener('resize',updatePreview);
   if(!window.supabase){lock();$('#loginErr').textContent='โหลดระบบไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้า';return;}
-  sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+  /* เก็บการเข้าสู่ระบบใน sessionStorage: รีเฟรชได้ยังอยู่ แต่ปิดแท็บ/ปิดเบราว์เซอร์ = ออกจากระบบ */
+  try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k));}catch(e){}
+  sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storage:window.sessionStorage}});
+  /* ออกจากระบบอัตโนมัติเมื่อไม่ได้ใช้งาน */
+  const IDLE_MS=30*60*1000,WARN_MS=25*60*1000;let lastAct=Date.now(),idleWarned=false,idleBusy=false;
+  const touch=()=>{lastAct=Date.now();if(idleWarned){idleWarned=false;$('#msg').style.display='none';}};
+  ['pointerdown','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,touch,{passive:true,capture:true}));
+  let mv=0;document.addEventListener('mousemove',()=>{const n=Date.now();if(n-mv>5000){mv=n;touch();}},{passive:true,capture:true});
+  async function idleCheck(){
+    if(!cloud||idleBusy)return;const idle=Date.now()-lastAct;
+    if(idle>=IDLE_MS){
+      idleBusy=true;
+      try{if(isDirty())await cloudSync();}catch(e){}
+      clearTimeout(setT);setT=null;setCloud=false;setPushedSig='';
+      cloud=false;cloudState='off';try{await sb.auth.signOut();}catch(e){}
+      S.rows=[];synced.clear();photoCache.clear();curId=null;
+      document.querySelectorAll('.modal').forEach(m=>{if(m.id!=='loginModal')m.hidden=true;});
+      renderAll();lock();$('#loginErr').textContent='ออกจากระบบอัตโนมัติ เพราะไม่ได้ใช้งานเกิน 30 นาที';
+      idleBusy=false;
+    }else if(idle>=WARN_MS&&!idleWarned){idleWarned=true;msg('ไม่ได้ใช้งานมานาน จะออกจากระบบอัตโนมัติใน 5 นาที (แตะหน้าจอเพื่ออยู่ต่อ)',60000);}
+  }
+  setInterval(idleCheck,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)idleCheck();});
   sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&cloud){cloud=false;cloudState='off';S.rows=[];synced.clear();renderAll();lock();}});
   const {data}=await sb.auth.getSession();
   if(data&&data.session)await enter();else lock();
