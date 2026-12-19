@@ -120,6 +120,59 @@ body.locked header,body.locked .app{display:none}
 #loginModal input:focus{outline:none;border-color:var(--acc);background:#fff;box-shadow:0 0 0 4px #5b2b7818}
 #loginErr{color:#b3261e;font-size:13.5px;min-height:20px;margin:0 0 8px}
 
+/* ===== ธีมแกลเลอรี (กระดาษครีม ขอบทอง เงาแข็ง) — ปรับเฉพาะหน้าตา ไม่แตะบัตร/หน้าพิมพ์ ===== */
+:root{--ui:#2a1d12;--acc:#b8862b;--gd:#d9b45a;--bg:#f4efe6;--line:#e2d8c6;--mut:#7a6a58;--tx:#2a1d12}
+body{background-color:var(--bg);background-image:radial-gradient(#d9ccb4 1px,transparent 1px);background-size:22px 22px}
+header{background:#2a1d12;color:#f3e3bd;border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:16px 36px;box-shadow:0 8px 0 -0px transparent}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:repeating-linear-gradient(90deg,#b8862b 0 14px,#2a1d12 14px 28px)}
+header h1{color:#f3e3bd;font-size:20px;letter-spacing:.5px}
+header h1::before{content:"☸";width:auto;height:auto;background:none;color:#e6c570;font-size:28px;animation:gspin 22s linear infinite}
+@keyframes gspin{to{transform:rotate(360deg)}}
+header .hb{color:#f3e3bd;border-color:#8a6a3a;border-radius:6px}
+header .hb:hover{background:#e6c570;color:#2a1d12;border-color:#e6c570}
+.chip{border-radius:6px}
+.chip.ok{background:#e9f3e8;border-color:#b9d6b8}
+.menu .pop{border:2px solid #2a1d12;border-radius:6px;box-shadow:5px 5px 0 #2a1d12}
+.pop button{color:var(--tx)}.pop button:hover{background:#f4efe6}
+.app{padding-top:40px}
+.card-box{background:#fffdf8;border:2px solid #2a1d12;border-radius:6px;box-shadow:7px 7px 0 var(--gd)}
+#q{background:#fffdf8;border:2px solid #2a1d12;border-radius:0;box-shadow:4px 4px 0 #2a1d12;transition:.2s}
+#q:focus{border-color:#2a1d12;background:#fffdf8;transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--acc)}
+.btn{border:2px solid #2a1d12;border-radius:6px;background:#fffdf8;font-weight:600;box-shadow:3px 3px 0 #2a1d12;transition:transform .12s,box-shadow .12s,background .15s}
+.btn:hover{background:#f4ead2;border-color:#2a1d12}
+.btn:active{transform:translate(3px,3px);box-shadow:none}
+.btn.pri{background:#e6c570;color:#2a1d12;border-color:#2a1d12}
+.btn.pri:hover{background:#efd07f;border-color:#2a1d12}
+.btn.danger{border-color:#b3261e}
+.btn:disabled{box-shadow:none}
+.flt .chip{border:2px solid #2a1d12;background:#fffdf8;color:#2a1d12;font-weight:600;box-shadow:2px 2px 0 #2a1d12;padding:4px 13px}
+.flt .chip.on{background:#2a1d12;color:#f3e3bd;transform:translate(2px,2px);box-shadow:none}
+.flt .fsep{background:#2a1d12;opacity:.3}
+.sub a{color:#8a5a10;border-bottom-color:#8a5a1066}
+/* รายการแบบการ์ดรูป */
+#list{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px}
+.item{--pc:#bbb;flex-direction:column;align-items:stretch;gap:0;padding:0;border:2px solid #2a1d12;border-radius:6px;background:#fffdf8;overflow:hidden;box-shadow:5px 5px 0 var(--pc);transition:transform .25s ease,box-shadow .25s;animation:grise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*30ms)}
+@keyframes grise{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+.item:hover{border-color:#2a1d12;box-shadow:8px 8px 0 var(--pc);transform:translate(-2px,-3px)}
+.item.cur{border-color:#2a1d12;background:#fff7e0;box-shadow:8px 8px 0 var(--pc),0 0 0 3px var(--gd)}
+.item .th{width:100%;height:auto;aspect-ratio:3/3.6;border-radius:0;background-color:#e8e1d4;background-image:repeating-linear-gradient(45deg,#e8e1d4,#e8e1d4 8px,#efe9dd 8px,#efe9dd 16px);background-position:center top;background-size:cover;border-bottom:2px solid #2a1d12;position:relative;clip-path:none}
+.item .th::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--pc)}
+.item .ck{position:absolute;left:10px;top:10px;width:24px;height:24px;z-index:2;filter:drop-shadow(0 1px 3px #0006)}
+.item .tx{padding:10px 12px 4px;text-align:center}
+.item .tx b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3;min-height:2.6em}
+.item .tx span{white-space:normal;line-height:1.4}
+.item .ed{margin:6px 12px 12px;border:1.5px solid #2a1d12;border-radius:6px;color:#2a1d12;text-align:center;transition:.15s}
+.item .ed:hover{background:#2a1d12;color:#f3e3bd}
+aside h3{color:#8a6a3a;letter-spacing:2px}
+.sum{background:#fff7e0;border:2px solid #2a1d12;border-radius:6px}.sum b{color:#2a1d12}
+.pv{border-radius:3mm;box-shadow:0 2px 4px #0003,0 14px 28px -12px #2a1d1266}
+#msg{background:#2a1d12;color:#f3e3bd;border-radius:6px;border:2px solid #e6c570}
+#pvBar{background:#2a1d12}
+.modal .box{border:2px solid #2a1d12;border-radius:8px;box-shadow:8px 8px 0 var(--gd)}
+.fld input:focus,.fld select:focus,textarea:focus{border-color:#2a1d12;box-shadow:0 0 0 3px #e6c57088}
+@media(prefers-reduced-motion:reduce){.item,header h1::before{animation:none!important}}
+@media(max-width:900px){header{padding:12px 16px}#list{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}}
+
 /* ===== card ===== */
 .card{position:relative;width:85.6mm;height:54mm;overflow:hidden;background:#fff;border-radius:3.2mm;font-family:'Sarabun','Leelawadee UI','Tahoma',sans-serif;line-height:1.3}
 .card svg.bg{position:absolute;left:0;top:0;width:100%;height:100%}
@@ -701,7 +754,7 @@ $('#flt').onclick=e=>{
 };
 function renderList(){
   const rows=visible(),q=$('#q').value.trim();
-  $('#list').innerHTML=rows.map(r=>`<div class="item ${r.id===curId?'cur':''}" data-id="${esc(r.id)}">
+  $('#list').innerHTML=rows.map((r,i)=>`<div class="item ${r.id===curId?'cur':''}" data-id="${esc(r.id)}" style="--pc:${PCOL[r.province]||'#bbb'};--i:${Math.min(i,16)}">
 <input type="checkbox" class="ck" ${r.on?'checked':''} title="ติ๊กเพื่อพิมพ์">
 <div class="th" style="${bgImg(r.photo)}"></div>
 <div class="tx"><b>${esc(r.name)||'(ยังไม่มีชื่อ)'}</b><span><i class="pd" style="background:${PCOL[r.province]||'#bbb'}"></i>${esc([r.pos,r.temple,r.amphoe&&('อ.'+String(r.amphoe).replace(/^(อ\.|อำเภอ)\s*/,''))].filter(Boolean).join(' · '))||'&nbsp;'}</span></div>
