@@ -571,17 +571,62 @@ async function refresh(manual){
   cloudState='loading';renderStatus();
   try{await cloudLoad();cloudState='ok';syncErr='';if(manual)msg('โหลดข้อมูลล่าสุดแล้ว ('+S.rows.length+' องค์)');}
   catch(e){cloudState='err';syncErr=(e&&e.message)||String(e);}
-  renderAll();loadPhotos();
+  renderAll();loadPhotos();loadSharedSettings();
+}
+/* ===== ตั้งค่าที่ใช้ร่วมกันทุกเครื่อง (ตาราง app_settings) =====
+   ร่วมกัน: ข้อความบัตร โลโก้ สี รูปแบบ/ช่องว่างการพิมพ์ พรีเซ็ต
+   เฉพาะเครื่อง: ชดเชยตำแหน่งเครื่องพิมพ์ (fx fy bx by) และตัวเลือกพิมพ์สองหน้า */
+const SHARED_KEYS=['frontTitle','frontSub','frontFoot','backTitle','backFoot','logo','dark','mid','light','gold','ink','mode','marks','gx','gy','presets'];
+let setCloud=false,setPushedSig='',setT=null,setWarned=false;
+const sharedPick=()=>{const o={};SHARED_KEYS.forEach(k=>o[k]=S.set[k]);return o;};
+const sharedSig=()=>JSON.stringify(sharedPick());
+function applyShared(v){
+  if(!v||typeof v!=='object')return;
+  SHARED_KEYS.forEach(k=>{if(v[k]===undefined)return;
+    if(k in COLORS){if(/^#[0-9a-f]{3,8}$/i.test(String(v[k])))S.set[k]=v[k];}
+    else if(k==='logo')S.set.logo=safeImg(v.logo);
+    else if(k==='presets')S.set.presets=Array.isArray(v.presets)?v.presets.map(x=>{const o={name:String((x&&x.name)||'ไม่มีชื่อ')};PKEYS.forEach(p=>o[p]=+(x&&x[p])||0);return o;}):[];
+    else if(k==='mode')S.set.mode=v.mode==='duplex'?'duplex':'side';
+    else if(k==='marks')S.set.marks=!!v.marks;
+    else if(k==='gx'||k==='gy')S.set[k]=clamp(+v[k]||0,0,20);
+    else S.set[k]=String(v[k]);
+  });
+}
+async function loadSharedSettings(){
+  if(!sb)return;
+  try{
+    const {data,error}=await sb.from('app_settings').select('value').eq('key','shared').maybeSingle();
+    if(error)throw error;
+    setCloud=true;
+    if(data&&data.value){
+      if(sharedSig()!==setPushedSig&&setPushedSig!==''&&setT)return; /* มีการแก้ที่ยังไม่ได้ส่งขึ้น ไม่ทับ */
+      applyShared(data.value);applyVars();syncSettingsUI();updatePreview();updateSummary();
+      setPushedSig=sharedSig();
+      kvSet('cfg',{set:S.set,last:S.last,updatedAt:S.updatedAt});
+    }else{await pushSharedSettings(true);} /* ยังไม่เคยมีค่าในฐานกลาง: ส่งค่าจากเครื่องนี้ขึ้นเป็นค่าตั้งต้น */
+  }catch(e){setCloud=false;} /* ยังไม่ได้สร้างตาราง หรือเน็ตหลุด: ใช้ค่าในเครื่องต่อไป */
+}
+async function pushSharedSettings(force){
+  if(!sb||!setCloud)return;
+  const sig=sharedSig();if(!force&&sig===setPushedSig)return;
+  const {error}=await sb.from('app_settings').upsert({key:'shared',value:sharedPick(),updated_at:new Date().toISOString()},{onConflict:'key'});
+  if(error){if(!setWarned){setWarned=true;msg('บันทึกการตั้งค่าขึ้นฐานกลางไม่สำเร็จ (ยังใช้ค่าในเครื่องนี้ได้): '+error.message,8000);}return;}
+  setWarned=false;setPushedSig=sig;
+}
+function scheduleSharedPush(){
+  if(!setCloud||sharedSig()===setPushedSig)return;
+  clearTimeout(setT);setT=setTimeout(()=>{setT=null;pushSharedSettings(false);},800);
 }
 function lock(){document.body.classList.add('locked');$('#loginModal').hidden=false;$('#loginPw').value='';setTimeout(()=>$('#loginPw').focus(),30);}
 async function enter(){
   $('#loginModal').hidden=true;document.body.classList.remove('locked');
   cloud=true;cloudState='loading';renderStatus();renderList();
   try{await cloudLoad();cloudState='ok';}catch(e){cloudState='err';syncErr=(e&&e.message)||String(e);msg('โหลดข้อมูลไม่สำเร็จ: '+syncErr,10000);}
-  renderAll();loadPhotos();
+  renderAll();loadPhotos();loadSharedSettings();
 }
 async function logout(){
   if(isDirty()&&!confirm('ยังมีข้อมูลที่ยังไม่ได้บันทึกขึ้นฐานข้อมูลกลาง ออกจากระบบเลยไหม?'))return;
+  clearTimeout(setT);setT=null;setCloud=false;setPushedSig='';
   cloud=false;cloudState='off';await sb.auth.signOut();
   S.rows=[];synced.clear();photoCache.clear();curId=null;renderAll();lock();
 }
@@ -618,6 +663,7 @@ async function doSave(){
   /* ข้อมูลพระอยู่ที่ฐานข้อมูลกลาง เก็บในเบราว์เซอร์เฉพาะการตั้งค่า (ไม่แตะ key 'state' เดิม) */
   await kvSet('cfg',{set:S.set,last:S.last,updatedAt:S.updatedAt});
   renderStatus();
+  scheduleSharedPush();
   cloudSync();
 }
 /* รูปต้องเป็น data:image เท่านั้น (กันค่าแปลกปลอมจากไฟล์สำรองหลุดเข้า HTML/CSS) */
