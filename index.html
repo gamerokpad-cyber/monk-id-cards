@@ -1001,9 +1001,40 @@ function saveForm(next){
 $('#fForm').addEventListener('submit',e=>{e.preventDefault();saveForm(false);});
 $('#fSaveNext').onclick=()=>saveForm(true);
 $('#fCancel').onclick=tryCloseForm;
-$('#fDel').onclick=()=>{
-  if(!ed||!ed.id)return;const r=S.rows.find(x=>x.id===ed.id);
-  if(confirm('ลบ “'+(r&&r.name)+'” ออกจากทะเบียน?')){S.rows=S.rows.filter(x=>x.id!==ed.id);if(curId===ed.id)curId=null;save();closeForm();renderAll();}
+/* หน้าต่างยืนยันแบบเข้ม: ต้องพิมพ์คำว่า word ให้ตรงก่อนปุ่มลบถึงจะกดได้ → resolve(true/false) */
+function strongConfirm({title,detail,note,word,okText}){
+  return new Promise(res=>{
+    const m=document.createElement('div');m.className='modal';m.setAttribute('role','alertdialog');m.setAttribute('aria-modal','true');
+    const box=document.createElement('div');box.className='box';box.style.cssText='width:440px;border-top:6px solid #b3261e';
+    const h=document.createElement('h2');h.style.color='#b3261e';h.textContent='⚠ '+title;
+    const d=document.createElement('div');d.style.cssText='background:#fdf3f2;border:1px solid #f0cfcc;border-radius:10px;padding:12px 14px;margin-bottom:12px;line-height:1.6;font-weight:600;white-space:pre-line';d.textContent=detail;
+    const n=document.createElement('p');n.style.cssText='margin:0 0 14px;line-height:1.6;color:#555';n.textContent=note;
+    const lb=document.createElement('label');lb.style.cssText='display:block;font-size:14px;margin-bottom:6px';lb.append('พิมพ์คำว่า ');const b=document.createElement('b');b.textContent=word;lb.append(b,' เพื่อยืนยัน');
+    const inp=document.createElement('input');inp.type='text';inp.autocomplete='off';inp.style.cssText='width:100%;box-sizing:border-box;padding:10px;border:1px solid #cfc6bc;border-radius:8px;font:inherit';
+    const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;justify-content:flex-end;margin-top:18px';
+    const no=document.createElement('button');no.type='button';no.className='btn pri';no.textContent='ยกเลิก (ไม่ลบ)';
+    const ok=document.createElement('button');ok.type='button';ok.className='btn danger';ok.textContent=okText;ok.disabled=true;
+    row.append(no,ok);box.append(h,d,n,lb,inp,row);m.append(box);document.body.append(m);
+    const done=v=>{m.remove();res(v);};
+    m._cancel=()=>done(false);
+    inp.oninput=()=>{ok.disabled=inp.value.trim()!==word;};
+    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!ok.disabled)done(true);}};
+    no.onclick=()=>done(false);ok.onclick=()=>{if(!ok.disabled)done(true);};
+    m.addEventListener('mousedown',e=>{if(e.target===m)done(false);});
+    m.addEventListener('keydown',e=>{ /* ล็อกโฟกัสคีย์บอร์ดไว้ในหน้าต่างนี้ */
+      if(e.key!=='Tab')return;const f=[inp,no,ok].filter(x=>!x.disabled);const i=f.indexOf(document.activeElement);
+      e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();
+    });
+    inp.focus();
+  });
+}
+$('#fDel').onclick=async()=>{
+  if(!ed||!ed.id)return;const id=ed.id,r=S.rows.find(x=>x.id===id);if(!r)return;
+  const place=[r.temple&&'วัด'+String(r.temple).replace(/^วัด/,''),r.tambon&&'ต.'+r.tambon,r.amphoe&&'อ.'+r.amphoe,r.province&&'จ.'+r.province].filter(Boolean).join(' ');
+  const ok=await strongConfirm({title:'ลบรายชื่อนี้ออกจากทะเบียน?',detail:(r.name||'(ไม่มีชื่อ)')+(place?'\n'+place:''),
+    note:'ถ้าบันทึกขึ้นฐานข้อมูลกลางแล้ว คนอื่นจะไม่เห็นรายชื่อนี้อีก และกู้คืนไม่ได้',word:'ลบ',okText:'ลบรายชื่อนี้'});
+  if(!ok||!ed||ed.id!==id)return;
+  S.rows=S.rows.filter(x=>x.id!==id);if(curId===id)curId=null;save();closeForm();renderAll();
 };
 $('#btnAdd').onclick=()=>openForm(null);
 
@@ -1091,8 +1122,13 @@ menu.querySelector('.pop').onclick=e=>{
     const csv='﻿'+[FIELDS.map(f=>f[1]).map(q).join(',')].concat(sorted().map(r=>FIELDS.map(([k])=>q(r[k])).join(','))).join('\r\n');
     download('รายชื่อพระสงฆ์.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));
   }
-  if(m==='clear'&&S.rows.length&&confirm('ลบข้อมูลพระสงฆ์ทั้งหมด '+S.rows.length+' องค์? (ย้อนกลับไม่ได้ แนะนำให้ดาวน์โหลดไฟล์สำรองก่อน)')){S.rows=[];curId=null;save();renderAll();}
   menu.classList.remove('open');
+  if(m==='clear'&&S.rows.length){
+    const n=S.rows.length;
+    strongConfirm({title:'ลบข้อมูลพระสงฆ์ทั้งหมด?',detail:'จะลบทั้งหมด '+n+' องค์',
+      note:'ย้อนกลับไม่ได้ แนะนำให้ดาวน์โหลดไฟล์สำรองก่อน ถ้าบันทึกขึ้นฐานกลางต่อ ทุกคนจะไม่เห็นรายชื่อเหล่านี้อีก',word:'ลบทั้งหมด',okText:'ลบทั้งหมด '+n+' องค์'})
+    .then(ok=>{if(ok){S.rows=[];curId=null;save();renderAll();}});
+  }
 };
 
 /* ================= demo data (fake) ================= */
@@ -1276,7 +1312,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if(document.body.classList.contains('pv')){document.body.classList.remove('pv');return;}
     const m=$$('.modal').filter(x=>!x.hidden).pop();
-    if(m&&m.id!=='loginModal'){if(m.id==='formModal')tryCloseForm();else m.hidden=true;}
+    if(m&&m.id!=='loginModal'){if(m._cancel)m._cancel();else if(m.id==='formModal')tryCloseForm();else m.hidden=true;}
   }
 });
 (async function init(){
