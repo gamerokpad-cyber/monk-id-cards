@@ -113,7 +113,7 @@ body.pv #sheetsWrap{display:block}
 .tk.h{width:4mm;height:.2mm}
 .tk.v{width:.2mm;height:4mm}
 /* login gate */
-body.locked header,body.locked .app{display:none}
+body.locked header,body.locked .app,body.locked #printDock{display:none!important}
 #loginModal{z-index:100;background:#f6f4f1;align-items:center}
 #loginModal .box{width:min(380px,92vw);text-align:center}
 #loginModal input{width:100%;padding:13px 16px;border:1px solid var(--line);border-radius:12px;font-size:16px;background:#faf8f6;margin:6px 0 12px}
@@ -170,6 +170,14 @@ aside h3{color:#8a6a3a;letter-spacing:2px}
 #pvBar{background:#2a1d12}
 .modal .box{border:2px solid #2a1d12;border-radius:8px;box-shadow:8px 8px 0 var(--gd)}
 .fld input:focus,.fld select:focus,textarea:focus{border-color:#2a1d12;box-shadow:0 0 0 3px #e6c57088}
+#list.noanim .item{animation:none}
+.item:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#printDock{display:none}
+@media(max-width:900px){
+  #printDock{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;gap:10px;align-items:center;padding:10px 16px;background:#2a1d12;border-top:3px solid var(--gd)}
+  #printDock span{flex:1;color:#f3e3bd;font-size:14px}
+  .app{padding-bottom:84px}
+}
 @media(prefers-reduced-motion:reduce){.item,header h1::before{animation:none!important}}
 @media(max-width:900px){header{padding:12px 16px}#list{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}}
 
@@ -270,6 +278,8 @@ aside h3{color:#8a6a3a;letter-spacing:2px}
   </details>
 </aside>
 </div>
+
+<div id="printDock"><span id="dockInfo"></span><button class="btn pri" id="dockPrint">พิมพ์ที่ติ๊กไว้</button></div>
 
 <!-- print preview bar + sheets -->
 <div id="pvBar"><button class="hb" id="pvBack">← กลับ</button><span id="pvInfo" style="flex:1"></span><button class="btn pri" id="pvPrint">พิมพ์</button></div>
@@ -465,14 +475,16 @@ function isDirty(){
 async function cloudLoad(){
   const {data,error}=await sb.from('monks').select('id,name,pos,sect,temple,tambon,amphoe,province,card_no,photo_path').order('name').range(0,4999);
   if(error)throw error;
-  const old=new Map(S.rows.map(r=>[r.id,r]));
+  const old=new Map(S.rows.map(r=>[r.id,r])),firstLoad=!old.size,tickedIds=loadTicks();
   S.rows=data.map(x=>{
     const r=fromDb(x),o=old.get(r.id);
+    if(firstLoad&&tickedIds.has(r.id))r.on=true;
     if(o){r.on=o.on;r.file=o.file||'';if(o.pp===r.pp&&o.photo)r.photo=o.photo;}
     if(!r.photo&&r.pp&&photoCache.has(r.pp))r.photo=photoCache.get(r.pp);
     return r;
   });
   if(!S.rows.some(r=>r.id===curId))curId=null;
+  saveTicks();
   synced.clear();S.rows.forEach(r=>synced.set(r.id,{sig:rowSig(r,r.pp),photo:r.photo,pp:r.pp}));
   lastLoad=Date.now();
 }
@@ -564,7 +576,7 @@ async function refresh(manual){
 function lock(){document.body.classList.add('locked');$('#loginModal').hidden=false;$('#loginPw').value='';setTimeout(()=>$('#loginPw').focus(),30);}
 async function enter(){
   $('#loginModal').hidden=true;document.body.classList.remove('locked');
-  cloud=true;cloudState='loading';renderStatus();
+  cloud=true;cloudState='loading';renderStatus();renderList();
   try{await cloudLoad();cloudState='ok';}catch(e){cloudState='err';syncErr=(e&&e.message)||String(e);msg('โหลดข้อมูลไม่สำเร็จ: '+syncErr,10000);}
   renderAll();loadPhotos();
 }
@@ -583,6 +595,10 @@ $('#loginForm').onsubmit=async e=>{
   if(error){err.textContent=/invalid|credentials/i.test(error.message)?'รหัสผ่านไม่ถูกต้อง':'เข้าระบบไม่ได้: '+error.message;return;}
   $('#loginPw').value='';await enter();
 };
+/* เตือนก่อนปิดแท็บ ถ้ายังมีข้อมูลที่ไม่ได้ขึ้นฐานข้อมูลกลาง */
+window.addEventListener('beforeunload',e=>{
+  if(cloud&&(syncBusy||cloudState==='err'||isDirty())){e.preventDefault();e.returnValue='';}
+});
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&cloud&&$('#formModal').hidden&&!syncBusy&&!isDirty()&&Date.now()-lastLoad>30000)refresh(false);
 });
@@ -593,6 +609,10 @@ async function kvGet(k){try{const db=await idb();return await new Promise((res,r
 async function kvSet(k,v){try{const db=await idb();return await new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>rej(t.error);});}catch(e){return false;}}
 const snapshot=()=>({app:'monkcards',v:2,updatedAt:S.updatedAt,rows:S.rows,set:S.set,last:S.last});
 let saveT,warned=false;
+/* จำรายการที่ติ๊กไว้ (เก็บแค่รหัส ไม่เก็บชื่อ) ให้รีเฟรชแล้วไม่หาย */
+const TICK_KEY='monk-ticked';
+const saveTicks=()=>{try{localStorage.setItem(TICK_KEY,JSON.stringify(S.rows.filter(r=>r.on).map(r=>r.id)));}catch(e){}};
+const loadTicks=()=>{try{return new Set(JSON.parse(localStorage.getItem(TICK_KEY)||'[]'));}catch(e){return new Set();}};
 function save(){S.updatedAt=Date.now();clearTimeout(saveT);saveT=setTimeout(doSave,400);}
 async function doSave(){
   /* ข้อมูลพระอยู่ที่ฐานข้อมูลกลาง เก็บในเบราว์เซอร์เฉพาะการตั้งค่า (ไม่แตะ key 'state' เดิม) */
@@ -760,22 +780,33 @@ $('#flt').onclick=e=>{
   $$('#flt .chip').forEach(c=>c.classList.toggle('on',c.dataset.f?c.dataset.f===FLT.prov:(c.dataset.g==='nophoto'?FLT.nophoto:FLT.ticked)));
   renderList();
 };
+let listAnimated=false;
 function renderList(){
   const rows=visible(),q=$('#q').value.trim();
-  $('#list').innerHTML=rows.map((r,i)=>`<div class="item ${r.id===curId?'cur':''}" data-id="${esc(r.id)}" style="--pc:${PCOL[r.province]||'#bbb'};--i:${Math.min(i,16)}">
-<input type="checkbox" class="ck" ${r.on?'checked':''} title="ติ๊กเพื่อพิมพ์">
+  /* แอนิเมชันเด้งขึ้นเล่นแค่ครั้งแรกที่มีรายการ (ค้นหา/กรอง/โหลดรูปไม่เล่นซ้ำ ไม่กระพริบ) */
+  $('#list').classList.toggle('noanim',listAnimated);if(rows.length)listAnimated=true;
+  $('#list').innerHTML=rows.map((r,i)=>`<div class="item ${r.id===curId?'cur':''}" data-id="${esc(r.id)}" tabindex="0" style="--pc:${PCOL[r.province]||'#bbb'};--i:${Math.min(i,16)}">
+<input type="checkbox" class="ck" ${r.on?'checked':''} title="ติ๊กเพื่อพิมพ์" aria-label="ติ๊กเพื่อพิมพ์ ${esc(r.name)}">
 <div class="th" style="${bgImg(r.photo)}"></div>
 <div class="tx"><b>${esc(r.name)||'(ยังไม่มีชื่อ)'}</b><span><i class="pd" style="background:${PCOL[r.province]||'#bbb'}"></i>${esc([r.pos,r.temple,r.amphoe&&('อ.'+String(r.amphoe).replace(/^(อ\.|อำเภอ)\s*/,''))].filter(Boolean).join(' · '))||'&nbsp;'}</span></div>
 <button class="ed" title="แก้ไข">แก้ไข</button></div>`).join('')||
    (S.rows.length?`<div class="empty">ไม่พบ “${esc(q)}”<br><button class="btn pri" id="addFromQ">＋ เพิ่ม “${esc(q)}” เป็นรายการใหม่</button></div>`
+   :cloudState==='loading'?`<div class="empty"><b>กำลังโหลดรายชื่อ…</b><br>รอสักครู่</div>`
+   :cloudState==='err'?`<div class="empty"><b>โหลดรายชื่อไม่สำเร็จ</b><br>ข้อมูลยังอยู่ปลอดภัยในฐานข้อมูลกลาง ไม่ได้หายไปไหน<br>(${esc(syncErr)})<br><button class="btn pri" id="retryLoad">ลองโหลดใหม่</button></div>`
    :`<div class="empty"><b>ยังไม่มีรายชื่อพระสงฆ์</b><br>กด “＋ เพิ่มพระ” เพื่อเริ่มกรอกข้อมูลองค์แรก<br>หรือ <a style="color:var(--ui);cursor:pointer;text-decoration:underline" id="emptyPaste">วางข้อมูลจาก Excel</a> ที่มีอยู่แล้ว</div>`);
   $('#count').textContent=`ทั้งหมด ${S.rows.length} องค์`+(q?` • พบ ${rows.length}`:'')+` • ใส่รูปแล้ว ${S.rows.filter(r=>r.photo).length}`;
   updateSummary();
 }
-function updateSummary(){
-  const n=S.rows.filter(r=>r.on).length,per=S.set.mode==='side'?5:10;
+function sheetCount(n){
+  const per=S.set.mode==='side'?5:10;
   let sheets=Math.ceil(n/per);if(S.set.mode==='duplex'&&S.set.which==='both')sheets*=2;
   if(S.set.mode==='duplex'&&S.set.which==='back')sheets=Math.max(1,S.set.backSheets|0);
+  return sheets;
+}
+function updateSummary(){
+  const n=S.rows.filter(r=>r.on).length;
+  const sheets=sheetCount(n);
+  $('#dockInfo').textContent=n?`ติ๊กไว้ ${n} องค์ • ${sheets} หน้า`:'ยังไม่ได้ติ๊ก';
   $('#sum').innerHTML=n?`ติ๊กไว้ <b>${n}</b> องค์ → <b>${sheets}</b> หน้ากระดาษ A4`:(S.set.which==='back'&&S.set.mode==='duplex'?`พิมพ์เฉพาะด้านหลัง <b>${sheets}</b> แผ่น`:'ยังไม่ได้ติ๊กเลือกองค์ที่จะพิมพ์<br><span class="hint">ติ๊กช่องสี่เหลี่ยมหน้ารายชื่อทางซ้าย</span>');
 }
 function updatePreview(){
@@ -788,18 +819,22 @@ function renderAll(){renderList();updatePreview();renderStatus();}
 $('#q').oninput=renderList;
 $('#list').addEventListener('click',e=>{
   if(e.target.id==='addFromQ'){openForm(null,$('#q').value.trim());return;}
+  if(e.target.id==='retryLoad'){refresh(true);return;}
   if(e.target.id==='emptyPaste'){$('#pasteTa').value='';$('#pasteModal').hidden=false;return;}
   const it=e.target.closest('.item');if(!it)return;
   const r=S.rows.find(x=>x.id===it.dataset.id);if(!r)return;
-  if(e.target.classList.contains('ck')){r.on=e.target.checked;save();updateSummary();
+  if(e.target.classList.contains('ck')){r.on=e.target.checked;saveTicks();save();updateSummary();
     /* ติ๊กแล้วให้ตัวอย่างบัตรด้านขวาเปลี่ยนเป็นองค์นี้ด้วย */
     curId=r.id;$$('.item').forEach(i=>i.classList.toggle('cur',i.dataset.id===curId));updatePreview();return;}
   if(e.target.closest('.ed')){openForm(r.id);return;}
   curId=r.id;$$('.item').forEach(i=>i.classList.toggle('cur',i.dataset.id===curId));updatePreview();
 });
+$('#list').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.classList.contains('item')){openForm(e.target.dataset.id);}
+});
 $('#list').addEventListener('dblclick',e=>{const it=e.target.closest('.item');if(it&&!e.target.classList.contains('ck'))openForm(it.dataset.id);});
-$('#selAll').onclick=()=>{visible().forEach(r=>r.on=true);save();renderList();};
-$('#selNone').onclick=()=>{S.rows.forEach(r=>r.on=false);save();renderList();};
+$('#selAll').onclick=()=>{visible().forEach(r=>r.on=true);saveTicks();save();renderList();};
+$('#selNone').onclick=()=>{S.rows.forEach(r=>r.on=false);saveTicks();save();renderList();};
 
 /* ================= images ================= */
 function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('อ่านรูปไม่ได้'));im.src=typeof src==='string'?src:URL.createObjectURL(src);});}
@@ -835,12 +870,22 @@ async function openForm(id,prefName){
   FORM_F.forEach(f=>{$('#f_'+f).value=r?(r[f]||''):(f==='name'?(prefName||''):(S.last[f]||''));});
   $('#fTitle').textContent=r?'แก้ไขข้อมูล':'เพิ่มพระ';
   $('#fDel').style.display=r?'':'none';$('#fSaveNext').style.display=r?'none':'';
+  ed.snap=formSnap();
   $('#zoom').value=1;drawC();
   if(r&&r.photo){try{ed.im=await loadImg(r.photo);drawC();}catch(e){}}
   $('#formModal').hidden=false;
   setTimeout(()=>$('#f_name').focus(),30);
 }
 function closeForm(){$('#formModal').hidden=true;ed=null;}
+/* ปิดฟอร์มจากปุ่ม “ปิด”/Esc: ถ้ามีข้อมูลที่แก้ไว้แต่ยังไม่บันทึก ให้ถามก่อน */
+const formSnap=()=>JSON.stringify(FORM_F.map(f=>$('#f_'+f).value.trim()));
+function tryCloseForm(){
+  if(ed){
+    ['f_pos','f_sect','f_temple','f_tambon','f_amphoe'].forEach(id=>$('#'+id).dispatchEvent(new Event('blur')));
+    if((ed.dirty||formSnap()!==ed.snap)&&!confirm('มีข้อมูลที่ยังไม่ได้บันทึก ปิดแล้วข้อมูลที่แก้ไว้จะหาย ปิดเลยไหม?'))return;
+  }
+  closeForm();
+}
 (function(){
   let drag=null;
   cv.addEventListener('pointerdown',e=>{
@@ -879,18 +924,18 @@ $('#f_temple').addEventListener('change',()=>{
     $('#f_'+k).value=vals.length===1?vals[0]:'';
   });
 });
-/* ช่องที่มีรายการแนะนำ: ตอนคลิกเข้าช่องให้เห็นรายการทั้งหมด (เบราว์เซอร์กรองตามตัวอักษรที่พิมพ์อยู่) — ค่าเดิมแสดงเป็นตัวจาง และคืนค่าเดิมถ้าไม่ได้เลือก/พิมพ์อะไร */
+/* ช่องที่มีรายการแนะนำ: คลิกเข้าช่องแล้วเลือกข้อความทั้งช่อง พิมพ์ทับได้เลย ค่าเดิมไม่ถูกล้าง */
 ['f_pos','f_sect','f_temple','f_tambon','f_amphoe'].forEach(id=>{
-  const el=$('#'+id);let old='',typed=false,oldPh=el.placeholder;
-  el.addEventListener('focus',()=>{old=el.value;typed=false;if(old){el.placeholder=old;el.value='';}});
-  el.addEventListener('input',()=>{typed=true;});
-  el.addEventListener('blur',()=>{if(!typed&&el.value===''&&old){el.value=old;}el.placeholder=oldPh;old='';});
+  const el=$('#'+id);
+  el.addEventListener('focus',()=>{setTimeout(()=>{if(document.activeElement===el)el.select();},0);});
 });
 function saveForm(next){
   ['f_pos','f_sect','f_temple','f_tambon','f_amphoe'].forEach(id=>$('#'+id).dispatchEvent(new Event('blur'))); /* คืนค่าช่องที่ถูกล้างชั่วคราวก่อนอ่านค่า */
   const v={};FORM_F.forEach(f=>v[f]=$('#f_'+f).value.trim());
   if(!v.name){msg('กรุณากรอกฉายา/ชื่อ');$('#f_name').focus();return;}
   if(!PROVS.includes(v.province)){msg('จังหวัดต้องเป็น สงขลา ยะลา ปัตตานี หรือ นราธิวาส อย่างใดอย่างหนึ่ง');$('#f_province').focus();return;}
+  const dupOf=S.rows.find(x=>x.id!==ed.id&&(x.name||'').trim()===v.name&&(x.temple||'').trim()===v.temple);
+  if(dupOf){msg('มี “'+v.name+'”'+(v.temple?' วัด'+v.temple.replace(/^วัด/,''):'')+' อยู่ในทะเบียนแล้ว บันทึกซ้ำไม่ได้ — ตรวจชื่อหรือวัดอีกครั้ง',7000);$('#f_name').focus();return;}
   let r=ed.id?S.rows.find(x=>x.id===ed.id):null;
   if(!r){r={id:newId(),file:'',photo:'',on:false};S.rows.push(r);}
   Object.assign(r,v);
@@ -903,13 +948,13 @@ function saveForm(next){
   if(next){
     renderAll();msg('บันทึก “'+v.name+'” แล้ว');
     ed={id:null,im:null,zoom:1,cx:.5,cy:.4,dirty:false};fillDatalists();
-    FORM_F.forEach(f=>$('#f_'+f).value=S.last[f]||'');$('#zoom').value=1;drawC();$('#fTitle').textContent='เพิ่มพระ';
+    FORM_F.forEach(f=>$('#f_'+f).value=S.last[f]||'');ed.snap=formSnap();$('#zoom').value=1;drawC();$('#fTitle').textContent='เพิ่มพระ';
     $('#fDel').style.display='none';$('#f_name').focus();
   }else{closeForm();renderAll();}
 }
 $('#fForm').addEventListener('submit',e=>{e.preventDefault();saveForm(false);});
 $('#fSaveNext').onclick=()=>saveForm(true);
-$('#fCancel').onclick=closeForm;
+$('#fCancel').onclick=tryCloseForm;
 $('#fDel').onclick=()=>{
   if(!ed||!ed.id)return;const r=S.rows.find(x=>x.id===ed.id);
   if(confirm('ลบ “'+(r&&r.name)+'” ออกจากทะเบียน?')){S.rows=S.rows.filter(x=>x.id!==ed.id);if(curId===ed.id)curId=null;save();closeForm();renderAll();}
@@ -947,15 +992,18 @@ function importText(text){
   const t=parseTable(text);if(!t.length){msg('ไม่พบข้อมูล');return 0;}
   let map=FIELDS.map(f=>f[0]),start=0;const hk=t[0].map(headerKey);
   if(hk.filter(Boolean).length>=2){map=hk;start=1;}
-  let n=0,dup=0;
+  let n=0,dup=0,badProv=0;
   for(let i=start;i<t.length;i++){
     const r={id:newId(),name:'',pos:'',sect:'',temple:'',tambon:'',amphoe:'',province:'',file:'',cardno:'',photo:'',on:false};
     t[i].forEach((c,j)=>{const k=map[j];if(k&&c.trim()!=='')r[k]=c.trim();});
     if(!r.name)continue;
     if(S.rows.some(x=>x.name.trim()===r.name&&(x.temple||'').trim()===(r.temple||''))){dup++;continue;}
+    r.province=r.province.replace(/^(จังหวัด|จ\.)\s*/,'');
+    if(!PROVS.includes(r.province))badProv++;
     S.rows.push(r);n++;
   }
   save();renderAll();
+  if(badProv)alert('นำเข้าแล้ว แต่มี '+badProv+' องค์ที่ “จังหวัด” ว่างหรือสะกดไม่ตรง (ต้องเป็น สงขลา ยะลา ปัตตานี หรือ นราธิวาส)\n\nองค์เหล่านี้จะยังบันทึกขึ้นฐานข้อมูลกลางไม่ได้ จนกว่าจะเปิดแก้ไขแล้วเลือกจังหวัด');
   msg(`เพิ่ม ${n} องค์`+(dup?` • ข้ามรายชื่อซ้ำ ${dup}`:'')+(n?' • ใช้ “นำเข้ารูปหลายไฟล์” เพื่อใส่รูป':''),7000);return n;
 }
 $('#pasteCancel').onclick=()=>{$('#pasteModal').hidden=true;};
@@ -1093,7 +1141,15 @@ function canPrint(){
   if(!n&&!(S.set.mode==='duplex'&&S.set.which==='back')){msg('ยังไม่ได้ติ๊กเลือกองค์ที่จะพิมพ์ — ติ๊กช่องหน้ารายชื่อทางซ้ายก่อน');return false;}
   return true;
 }
-$('#btnPrint').onclick=()=>{if(canPrint()&&buildPrint())window.print();};
+/* เตือนก่อนพิมพ์จริง: องค์ที่ยังไม่มีรูป / จำนวนแผ่นมาก */
+function confirmPrint(){
+  const sel=S.rows.filter(r=>r.on),np=sel.filter(r=>!r.photo).length,sh=sheetCount(sel.length);
+  if(np&&!confirm('ในที่ติ๊กไว้ '+sel.length+' องค์ มี '+np+' องค์ที่ยังไม่มีรูป (ช่องรูปบนบัตรจะว่าง)\n\nพิมพ์ต่อไหม?'))return false;
+  if(sh>30&&!confirm('จะพิมพ์ทั้งหมด '+sh+' หน้ากระดาษ A4 (ติ๊กไว้ '+sel.length+' องค์)\n\nยืนยันพิมพ์ไหม?'))return false;
+  return true;
+}
+$('#btnPrint').onclick=()=>{if(canPrint()&&confirmPrint()&&buildPrint())window.print();};
+$('#dockPrint').onclick=()=>$('#btnPrint').click();
 /* ขยายตัวอย่างหน้ากระดาษให้พอดีกับจอ (สูงเต็มจอ แต่ไม่เกินความกว้าง) */
 function fitSheets(){
   const w=$('#sheetsWrap');if(!w||!document.body.classList.contains('pv'))return;
@@ -1103,7 +1159,7 @@ function fitSheets(){
 window.addEventListener('resize',fitSheets);
 $('#btnPv').onclick=()=>{if(canPrint()&&buildPrint()){document.body.classList.add('pv');fitSheets();}};
 $('#pvBack').onclick=()=>document.body.classList.remove('pv');
-$('#pvPrint').onclick=()=>{buildPrint();window.print();};
+$('#pvPrint').onclick=()=>{if(!confirmPrint())return;buildPrint();window.print();};
 /* ===== calibration sheet + presets ===== */
 let calMode=false;
 function calBackHTML(){
@@ -1174,7 +1230,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if(document.body.classList.contains('pv')){document.body.classList.remove('pv');return;}
     const m=$$('.modal').filter(x=>!x.hidden).pop();
-    if(m&&m.id!=='loginModal'){if(m.id==='formModal')closeForm();else m.hidden=true;}
+    if(m&&m.id!=='loginModal'){if(m.id==='formModal')tryCloseForm();else m.hidden=true;}
   }
 });
 (async function init(){
