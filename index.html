@@ -783,7 +783,9 @@ $('#list').addEventListener('click',e=>{
   if(e.target.id==='emptyPaste'){$('#pasteTa').value='';$('#pasteModal').hidden=false;return;}
   const it=e.target.closest('.item');if(!it)return;
   const r=S.rows.find(x=>x.id===it.dataset.id);if(!r)return;
-  if(e.target.classList.contains('ck')){r.on=e.target.checked;save();updateSummary();return;}
+  if(e.target.classList.contains('ck')){r.on=e.target.checked;save();updateSummary();
+    /* ติ๊กแล้วให้ตัวอย่างบัตรด้านขวาเปลี่ยนเป็นองค์นี้ด้วย */
+    curId=r.id;$$('.item').forEach(i=>i.classList.toggle('cur',i.dataset.id===curId));updatePreview();return;}
   if(e.target.closest('.ed')){openForm(r.id);return;}
   curId=r.id;$$('.item').forEach(i=>i.classList.toggle('cur',i.dataset.id===curId));updatePreview();
 });
@@ -1084,7 +1086,14 @@ function canPrint(){
   return true;
 }
 $('#btnPrint').onclick=()=>{if(canPrint()&&buildPrint())window.print();};
-$('#btnPv').onclick=()=>{if(canPrint()&&buildPrint())document.body.classList.add('pv');};
+/* ขยายตัวอย่างหน้ากระดาษให้พอดีกับจอ (สูงเต็มจอ แต่ไม่เกินความกว้าง) */
+function fitSheets(){
+  const w=$('#sheetsWrap');if(!w||!document.body.classList.contains('pv'))return;
+  const h=w.clientHeight-28,wd=w.clientWidth-24,pxH=297*96/25.4,pxW=210*96/25.4;
+  $('#sheets').style.zoom=Math.max(.4,Math.min(h/pxH,wd/pxW,1.6)).toFixed(3);
+}
+window.addEventListener('resize',fitSheets);
+$('#btnPv').onclick=()=>{if(canPrint()&&buildPrint()){document.body.classList.add('pv');fitSheets();}};
 $('#pvBack').onclick=()=>document.body.classList.remove('pv');
 $('#pvPrint').onclick=()=>{buildPrint();window.print();};
 /* ===== calibration sheet + presets ===== */
