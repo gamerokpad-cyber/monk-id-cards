@@ -71,6 +71,10 @@ aside h3{margin:0 0 8px;font-size:12px;color:var(--mut);font-weight:600;letter-s
 .pv{width:85.6mm;height:54mm;transform-origin:0 0;border-radius:3mm;box-shadow:0 2px 4px #0000001a,0 14px 28px -14px #2e114055;overflow:hidden}
 .sum{background:#f8f5f1;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0;font-size:14px;color:var(--mut)}
 .sum b{color:var(--ui);font-size:19px;font-weight:600}
+.sumrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sumrow #sum{flex:1;min-width:0}
+.sumclr{flex:0 0 auto;padding:5px 12px;font-size:13px;white-space:nowrap}
+.sumclr[hidden]{display:none}
 .stack{display:flex;flex-direction:column;gap:10px}
 details{font-size:13px;color:var(--mut);margin-top:14px;line-height:1.7}
 summary{cursor:pointer}
@@ -316,7 +320,7 @@ aside h3{color:#8a6a3a;letter-spacing:2px}
   <div class="pvwrap"><div class="pv" id="prevF"></div></div>
   <h3>ตัวอย่างด้านหลัง</h3>
   <div class="pvwrap"><div class="pv" id="prevB"></div></div>
-  <div class="sum" id="sum"></div>
+  <div class="sum sumrow"><div id="sum"></div><button class="btn sumclr" id="selNone2" type="button" hidden>ล้างที่ติ๊ก</button></div>
   <div class="stack">
     <button class="btn pri big" id="btnPrint">พิมพ์ที่ติ๊กไว้</button>
     <button class="btn" id="btnPv">ดูตัวอย่างหน้ากระดาษ</button>
@@ -996,6 +1000,7 @@ function updateSummary(){
   const n=S.rows.filter(r=>r.on).length;
   const sheets=sheetCount(n);
   $('#dockInfo').textContent=n?`ติ๊กไว้ ${n} องค์ • ${sheets} หน้า`:'ยังไม่ได้ติ๊ก';
+  $('#selNone2').hidden=!n;
   $('#sum').innerHTML=n?`ติ๊กไว้ <b>${n}</b> องค์ → <b>${sheets}</b> หน้ากระดาษ A4`:(S.set.which==='back'&&S.set.mode==='duplex'?`พิมพ์เฉพาะด้านหลัง <b>${sheets}</b> แผ่น`:'ยังไม่ได้ติ๊กเลือกองค์ที่จะพิมพ์<br><span class="hint">ติ๊กช่องสี่เหลี่ยมหน้ารายชื่อทางซ้าย</span>');
 }
 function updatePreview(){
@@ -1030,6 +1035,7 @@ $('#list').addEventListener('keydown',e=>{
 $('#list').addEventListener('dblclick',e=>{const it=e.target.closest('.item');if(it&&!e.target.classList.contains('ck'))openForm(it.dataset.id);});
 $('#selAll').onclick=()=>{visible().forEach(r=>r.on=true);saveTicks();save();renderList();};
 $('#selNone').onclick=()=>{S.rows.forEach(r=>r.on=false);saveTicks();save();renderList();};
+$('#selNone2').onclick=()=>$('#selNone').onclick();
 
 /* ================= images ================= */
 function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('อ่านรูปไม่ได้'));im.src=typeof src==='string'?src:URL.createObjectURL(src);});}
