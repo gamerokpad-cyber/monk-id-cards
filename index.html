@@ -1254,7 +1254,7 @@ $('#fileBk').onchange=async e=>{
   catch(err){msg('ไฟล์สำรองไม่ถูกต้อง');}
 };
 $('#fileBulk').onchange=async e=>{
-  const files=[...e.target.files];let ok=0;const miss=[],dupN=[],okL=[],dupL=[];
+  const files=[...e.target.files];let ok=0;const miss=[],dupN=[],okL=[],dupL=[],hadL=[];
   const base=s=>String(s||'').replace(/\.[^.]+$/,'').trim().toLowerCase();
   /* ตัดช่องว่าง ขีด และคำว่า “วัด” เพื่อเทียบชื่อไฟล์แบบ “ชื่อ วัด” */
   const key=s=>String(s||'').replace(/[\s_\-]/g,'').toLowerCase(),full=x=>key(x.name)+key(stripTemple(x.temple));
@@ -1266,20 +1266,26 @@ $('#fileBulk').onchange=async e=>{
     if(!c.length)c=S.rows.filter(x=>x.name&&x.temple&&(full(x)===k||key(x.name)+'วัด'+key(stripTemple(x.temple))===k));
     if(!c.length){miss.push(f.name);continue;}
     if(c.length>1){dupN.push(f.name);dupL.push({f:f.name,c:c.slice(0,6),more:Math.max(0,c.length-6)});continue;} /* ชื่อซ้ำหลายองค์ ไม่เดาให้ */
+    if(c[0].photo){hadL.push({f:f.name,m:c[0],d});continue;} /* มีรูปอยู่แล้ว ไม่ทับ ให้ผู้ใช้เลือกในรายงาน */
     c[0].photo=d;ok++;okL.push({f:f.name,m:c[0]});
   }
   save();renderAll();
-  msg(`ใส่รูปแล้ว ${ok} รูป`+(dupN.length+miss.length?` • ต้องดูเอง ${dupN.length+miss.length} รูป (ดูรายงาน)`:''));
-  if(files.length)bulkReport(files.length,okL,dupL,miss);
+  msg(`ใส่รูปแล้ว ${ok} รูป`+(dupN.length+miss.length+hadL.length?` • ต้องดูเอง ${dupN.length+miss.length+hadL.length} รูป (ดูรายงาน)`:''));
+  if(files.length)bulkReport(files.length,okL,dupL,miss,hadL);
 };
-function bulkReport(total,okL,dupL,miss){
+function bulkReport(total,okL,dupL,miss,hadL){
   const {m,box}=mkModal('min(640px,94vw)');
   const sec=(t,col)=>{const h=mkEl('h4','margin:16px 0 6px;color:'+col,t);box.append(h);};
   const row=(a,b)=>{const d=mkEl('div','padding:5px 0;border-bottom:1px dotted #cfc6bc;font-size:14px');d.append(mkEl('b','',a));if(b)d.append(mkEl('div','color:#6a6370;font-size:13px',b));box.append(d);};
   box.append(mkEl('h3','margin:0','รายงานนำเข้ารูป ('+total+' ไฟล์)'));
-  sec('✓ จับคู่ได้ '+okL.length+' รูป','#1a7a3a');
+  sec('✓ ใส่รูปใหม่แล้ว '+okL.length+' รูป (คนที่ยังไม่มีรูป)','#1a7a3a');
   if(!okL.length)row('ไม่มี','');
   okL.forEach(o=>row(o.f,'→ '+o.m.name+(o.m.temple?' · '+o.m.temple:'')));
+  const chk=[];
+  sec('● มีรูปอยู่แล้ว '+hadL.length+' คน — ยังไม่ได้ทับ','#4a5070');
+  if(hadL.length)box.append(mkEl('div','font-size:13px;color:#6a6370','ติ๊กเฉพาะคนที่ต้องการเปลี่ยนเป็นรูปใหม่ แล้วกด “ใช้รูปใหม่แทน”'));
+  hadL.forEach(o=>{const d=mkEl('label','display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dotted #cfc6bc;font-size:14px');const cb=document.createElement('input');cb.type='checkbox';chk.push([cb,o]);const im=document.createElement('img');im.src=o.m.photo;im.style.cssText='width:34px;height:44px;object-fit:cover;border-radius:4px';const im2=document.createElement('img');im2.src=o.d;im2.style.cssText='width:34px;height:44px;object-fit:cover;border-radius:4px;outline:2px solid #1a7a3a';d.append(cb,mkEl('span','flex:1',o.m.name+(o.m.temple?' · '+o.m.temple:'')+' ('+o.f+')'),mkEl('small','','เดิม'),im,mkEl('small','','ใหม่'),im2);box.append(d);});
+  if(hadL.length){const rb=mkBtn('ใช้รูปใหม่แทน (ที่ติ๊ก)');rb.style.marginTop='8px';rb.onclick=()=>{const sel=chk.filter(x=>x[0].checked);if(!sel.length){msg('ยังไม่ได้ติ๊กคน');return;}sel.forEach(x=>{x[1].m.photo=x[1].d;});save();renderAll();msg('เปลี่ยนรูปแล้ว '+sel.length+' คน');m.remove();};box.append(rb);}
   sec('⚠ ชื่อซ้ำหลายองค์ ยังไม่ได้ใส่ '+dupL.length+' รูป','#b36b00');
   if(dupL.length)box.append(mkEl('div','font-size:13px;color:#6a6370','ใส่เองที่ปุ่ม “แก้ไข” ของแต่ละองค์ หรือตั้งชื่อไฟล์เป็น “ชื่อ วัด” แล้วนำเข้าใหม่'));
   dupL.forEach(o=>row(o.f,'อาจเป็น: '+o.c.map(x=>(x.temple||'ไม่ระบุวัด')+(x.amphoe?' อ.'+x.amphoe:'')).join(' | ')+(o.more?' | อีก '+o.more:'')));
