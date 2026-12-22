@@ -1254,7 +1254,7 @@ $('#fileBk').onchange=async e=>{
   catch(err){msg('ไฟล์สำรองไม่ถูกต้อง');}
 };
 $('#fileBulk').onchange=async e=>{
-  const files=[...e.target.files];let ok=0;const miss=[],dupN=[];
+  const files=[...e.target.files];let ok=0;const miss=[],dupN=[],okL=[],dupL=[];
   const base=s=>String(s||'').replace(/\.[^.]+$/,'').trim().toLowerCase();
   /* ตัดช่องว่าง ขีด และคำว่า “วัด” เพื่อเทียบชื่อไฟล์แบบ “ชื่อ วัด” */
   const key=s=>String(s||'').replace(/[\s_\-]/g,'').toLowerCase(),full=x=>key(x.name)+key(stripTemple(x.temple));
@@ -1265,12 +1265,28 @@ $('#fileBulk').onchange=async e=>{
     if(!c.length)c=S.rows.filter(x=>x.name&&x.name.trim().toLowerCase()===b);
     if(!c.length)c=S.rows.filter(x=>x.name&&x.temple&&(full(x)===k||key(x.name)+'วัด'+key(stripTemple(x.temple))===k));
     if(!c.length){miss.push(f.name);continue;}
-    if(c.length>1){dupN.push(f.name);continue;} /* ชื่อซ้ำหลายองค์ ไม่เดาให้ */
-    c[0].photo=d;ok++;
+    if(c.length>1){dupN.push(f.name);dupL.push({f:f.name,c:c.slice(0,6),more:Math.max(0,c.length-6)});continue;} /* ชื่อซ้ำหลายองค์ ไม่เดาให้ */
+    c[0].photo=d;ok++;okL.push({f:f.name,m:c[0]});
   }
   save();renderAll();
-  if(dupN.length)alert('ยังไม่ได้ใส่รูป '+dupN.length+' ไฟล์ เพราะมีพระชื่อนี้มากกว่า 1 องค์:\n'+dupN.slice(0,10).join('\n')+(dupN.length>10?'\n...':'')+'\n\nตั้งชื่อไฟล์เป็น “ชื่อ วัด” (เช่น พระสมมติ วัดตัวอย่าง.jpg) แล้วนำเข้าใหม่ หรือเปิดแก้ไขทีละองค์');
-  msg(`ใส่รูปแล้ว ${ok} รูป`+(miss.length?` • จับคู่ไม่ได้ ${miss.length}: ${miss.slice(0,5).join(', ')}${miss.length>5?'...':''} (ตั้งชื่อไฟล์ให้ตรงกับชื่อพระ หรือคอลัมน์ “ชื่อไฟล์รูป”)`:'')+' • ถ้าครอปไม่สวย เปิดแก้ไขแล้วลากปรับได้',10000);
+  msg(`ใส่รูปแล้ว ${ok} รูป`+(dupN.length+miss.length?` • ต้องดูเอง ${dupN.length+miss.length} รูป (ดูรายงาน)`:''));
+  if(files.length)bulkReport(files.length,okL,dupL,miss);
+};
+function bulkReport(total,okL,dupL,miss){
+  const {m,box}=mkModal('min(640px,94vw)');
+  const sec=(t,col)=>{const h=mkEl('h4','margin:16px 0 6px;color:'+col,t);box.append(h);};
+  const row=(a,b)=>{const d=mkEl('div','padding:5px 0;border-bottom:1px dotted #cfc6bc;font-size:14px');d.append(mkEl('b','',a));if(b)d.append(mkEl('div','color:#6a6370;font-size:13px',b));box.append(d);};
+  box.append(mkEl('h3','margin:0','รายงานนำเข้ารูป ('+total+' ไฟล์)'));
+  sec('✓ จับคู่ได้ '+okL.length+' รูป','#1a7a3a');
+  if(!okL.length)row('ไม่มี','');
+  okL.forEach(o=>row(o.f,'→ '+o.m.name+(o.m.temple?' · '+o.m.temple:'')));
+  sec('⚠ ชื่อซ้ำหลายองค์ ยังไม่ได้ใส่ '+dupL.length+' รูป','#b36b00');
+  if(dupL.length)box.append(mkEl('div','font-size:13px;color:#6a6370','ใส่เองที่ปุ่ม “แก้ไข” ของแต่ละองค์ หรือตั้งชื่อไฟล์เป็น “ชื่อ วัด” แล้วนำเข้าใหม่'));
+  dupL.forEach(o=>row(o.f,'อาจเป็น: '+o.c.map(x=>(x.temple||'ไม่ระบุวัด')+(x.amphoe?' อ.'+x.amphoe:'')).join(' | ')+(o.more?' | อีก '+o.more:'')));
+  sec('✗ จับคู่ไม่ได้ '+miss.length+' รูป','#b3261e');
+  if(miss.length)box.append(mkEl('div','font-size:13px;color:#6a6370','ไม่พบชื่อนี้ในรายชื่อ หรือไฟล์เปิดไม่ได้ — ตรวจตัวสะกดของชื่อไฟล์'));
+  miss.forEach(n=>row(n,''));
+  const ok=mkBtn('ปิด','pri');ok.style.marginTop='16px';ok.onclick=()=>m.remove();box.append(ok);
 };
 /* ================= ซิงค์รูปจากชีท (ผ่านสคริปต์ Google Apps Script ของผู้ใช้) =================
    URL สคริปต์เก็บในฐานกลาง (app_settings key='photosync' ต้องล็อกอินถึงอ่านได้) ไม่ฝังในโค้ด
