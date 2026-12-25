@@ -245,6 +245,40 @@ aside h3{color:#8a6a3a;letter-spacing:2px}
   #sheets{zoom:1!important}
   .sheet{margin:0!important;box-shadow:none!important}
 }
+/* ป้ายอีเวนต์หอทำเนียบ */
+.event{grid-column:1/-1;position:relative;overflow:hidden;display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:20px 64px 20px 24px;border:3px solid #e6c570;border-radius:10px;background:linear-gradient(110deg,#2a1d12,#5a2a14 55%,#2a1d12);color:#f6ead2;box-shadow:6px 6px 0 var(--gd);animation:evGlow 2.4s ease-in-out infinite}
+.event[hidden]{display:none}
+.event::after{content:"";position:absolute;top:0;bottom:0;left:-30%;width:18%;background:linear-gradient(90deg,transparent,#ffe9a855,transparent);transform:skewX(-20deg);animation:evShine 3.2s linear infinite;pointer-events:none}
+.ev-new{background:#d8341f;color:#fff;font-weight:700;border-radius:6px;padding:4px 12px;transform:rotate(-6deg);animation:evPulse 1.1s ease-in-out infinite}
+.ev-text{flex:1;min-width:220px}
+.ev-text b{display:block;font-size:clamp(20px,3vw,30px);color:#ffd873;line-height:1.35}
+.ev-go{font:inherit;font-size:18px;font-weight:700;background:#ffd873;color:#2a1d12;border:0;border-radius:99px;padding:12px 30px;cursor:pointer;box-shadow:0 4px 0 #9a7424;position:relative;z-index:1}
+.ev-go:active{transform:translateY(3px);box-shadow:0 1px 0 #9a7424}
+.ev-x{position:absolute;right:12px;top:10px;z-index:1;background:none;border:1px solid #d9b45a80;color:#f6ead2;border-radius:50%;width:32px;height:32px;cursor:pointer}
+#btnHall{position:relative}
+#btnHall::after{content:"ใหม่";position:absolute;right:-8px;top:-9px;background:#d8341f;color:#fff;font-size:10.5px;line-height:1.5;border-radius:99px;padding:0 6px}
+@keyframes evShine{to{left:130%}}
+@keyframes evPulse{50%{transform:rotate(-6deg) scale(1.12)}}
+@keyframes evGlow{50%{box-shadow:6px 6px 0 var(--gd),0 0 26px #ffc94d99}}
+@media (prefers-reduced-motion:reduce){.event,.event::after,.ev-new{animation:none}.event::after{display:none}}
+/* หอทำเนียบ 3 มิติ */
+#hall{position:fixed;inset:0;z-index:60;background:#22170f;color:#f6ead2}
+#hall[hidden]{display:none}
+body.locked #hall{display:none}
+#hallCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#hall button{font:inherit;color:#f6ead2;background:#1d140dd0;border:1px solid #d9b45a80;border-radius:99px;padding:7px 15px;cursor:pointer}
+#hall button[aria-pressed=true],#hall button:hover{background:#d9b45a;color:#2a1d12}
+.hall-top{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 18px}
+.hall-top b{margin-right:auto;color:#e8c46a;font-size:19px}
+.hall-cap{position:absolute;left:22px;bottom:18px;pointer-events:none;text-shadow:0 2px 12px #000}
+.hall-cap div{font-size:clamp(30px,7vw,80px);font-weight:700;line-height:1.25}
+.hall-bar{position:absolute;right:18px;bottom:18px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;align-items:center;max-width:70vw;text-shadow:0 1px 6px #000}
+#hallInfo{position:absolute;right:18px;top:70px;width:min(280px,72vw);background:#2a1d12f0;border:1px solid #d9b45a;border-radius:12px;padding:14px 18px;line-height:1.8}
+#hallInfo[hidden]{display:none}
+#hallInfo b{display:block;color:#e8c46a;font-size:18px}
+#hallInfo button{margin:8px 8px 0 0}
+#hallWait{position:absolute;left:0;right:0;top:45%;text-align:center}
+#hallWait[hidden]{display:none}
 </style>
 </head>
 <body class="locked">
@@ -263,11 +297,18 @@ aside h3{color:#8a6a3a;letter-spacing:2px}
       <button data-m="bk">ดาวน์โหลดไฟล์สำรอง (รวมรูป)</button>
     </div>
   </div>
+  <button class="hb" id="btnHall">หอทำเนียบ</button>
   <button class="hb" id="btnSet">ตั้งค่า</button>
   <button class="hb" id="btnOut">ออกจากระบบ</button>
 </header>
 
 <div class="app">
+<div class="event" id="eventBar">
+  <span class="ev-new">ใหม่!</span>
+  <div class="ev-text"><b>เปิดแล้ว หอทำเนียบพระสงฆ์ 3 มิติ</b><span>เดินชมทำเนียบ 4 จังหวัด กดที่กรอบเพื่อเลือกพิมพ์บัตร</span></div>
+  <button type="button" class="ev-go" id="eventGo">เข้าชมเลย ▶</button>
+  <button type="button" class="ev-x" id="eventClose" aria-label="ปิดป้ายนี้">✕</button>
+</div>
 <section class="dash" id="dash" hidden>
   <div class="card-box dstrip">
     <b id="sPh"></b>
@@ -335,6 +376,17 @@ aside h3{color:#8a6a3a;letter-spacing:2px}
 </div>
 
 <div id="printDock"><span id="dockInfo"></span><button class="btn pri" id="dockPrint">พิมพ์ที่ติ๊กไว้</button></div>
+
+<div id="hall" role="dialog" aria-label="หอทำเนียบพระสงฆ์" hidden>
+  <canvas id="hallCv"></canvas>
+  <div class="hall-top"><b>หอทำเนียบพระสงฆ์</b>
+    <span id="hallProv"><button type="button" data-p="all">ทั้งหมด</button> <button type="button" data-p="สงขลา">สงขลา</button> <button type="button" data-p="ยะลา">ยะลา</button> <button type="button" data-p="ปัตตานี">ปัตตานี</button> <button type="button" data-p="นราธิวาส">นราธิวาส</button></span>
+    <button type="button" id="hallClose">✕ กลับรายชื่อ</button></div>
+  <p id="hallWait" aria-live="polite">กำลังเปิดหอทำเนียบ…</p>
+  <div class="hall-cap"><small>กำลังเดินผ่าน</small><div id="hallName"></div><small id="hallCount"></small></div>
+  <div class="hall-bar"><span id="hallTicks" aria-live="polite"></span><button type="button" id="hallBack">← ถอย</button><button type="button" id="hallFwd">เดินหน้า →</button><button type="button" id="hallPrint">ไปหน้าพิมพ์</button></div>
+  <div id="hallInfo" hidden></div>
+</div>
 
 <!-- print preview bar + sheets -->
 <div id="pvBar"><button class="hb" id="pvBack">← กลับ</button><span id="pvInfo" style="flex:1"></span><button class="btn pri" id="pvPrint">พิมพ์</button></div>
@@ -707,6 +759,7 @@ async function logout(){
 function wipeSession(keep){
   sess++;kept=!!keep;cloud=false;cloudState='off';
   clearTimeout(setT);setT=null;setCloud=false;setPushedSig='';
+  Hall.close();
   sheetNew=null;sheetPlanCache=null;try{sessionStorage.removeItem(SS_KEY);}catch(e){}
   $('#sheets').innerHTML='';$('#msg').textContent='';$('#msg').style.display='none';$('#pvInfo').textContent='';document.body.classList.remove('pv-open');
   $$('.modal').forEach(m=>{if(m.id==='loginModal'||(keep&&m.id==='formModal'))return;if(m._cancel){m._cancel();m.remove();}else m.hidden=true;});
@@ -1688,6 +1741,173 @@ $('#filePreset').onchange=async e=>{
 };
 
 window.addEventListener('beforeprint',()=>{if(calMode||document.body.classList.contains('locked'))return;if(S.rows.some(r=>r.on)||S.set.which==='back')buildPrint();});
+
+/* ================= หอทำเนียบ 3 มิติ ================= */
+/* โหลดตัวช่วยวาด 3 มิติ (three.js รุ่นตายตัว) เฉพาะตอนกดเปิดหอเท่านั้น */
+const Hall=(()=>{
+  const STEP=Math.PI*2/36,PW=1.36,PH=1.81,PY=1.95,START=.34,WALK={r:15.3,yaw:-.12,y:1.95,pitch:-.07};
+  let T=null,R=null,scene,cam,geo,glowM,goldM,ids=[],frames=new Map(),pose={th:START,...WALK},target=START,glide=null,focus=-1,raf=0,last=0,down=null,loading=false;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const box=$('#hall'),cv=$('#hallCv');
+  const row=k=>S.rows.find(r=>r.id===ids[k]);
+  const angle=k=>-(Math.floor(k/2)+(k%2)*.5)*STEP;
+  const clampTh=a=>clamp(a,angle(Math.max(ids.length-1,0))+.34,START);
+
+  function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=R.capabilities.getMaxAnisotropy();return t;}
+  const basic=o=>new T.MeshBasicMaterial(o);
+  function build(){
+    R=new T.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+    scene=new T.Scene();scene.background=new T.Color('#22170f');scene.fog=new T.Fog('#22170f',9,36);
+    cam=new T.PerspectiveCamera(56,1,.05,100);
+    const grad=stops=>tex(4,256,(g,w,h)=>{const l=g.createLinearGradient(0,0,0,h);stops.forEach(s=>l.addColorStop(...s));g.fillStyle=l;g.fillRect(0,0,w,h);});
+    const flat=(g,color,y,side)=>{const m=new T.Mesh(g,basic({color,side:side||T.FrontSide}));m.rotation.x=-Math.PI/2;m.position.y=y;scene.add(m);};
+    [[18,T.BackSide,'#4a3120'],[12.2,T.FrontSide,'#523724']].forEach(([r,side,c])=>{
+      const m=new T.Mesh(new T.CylinderGeometry(r,r,6.2,160,1,true),basic({side,map:grad([[0,'#24180f'],[.28,c],[.8,'#3d281a'],[.86,'#8a6a32'],[.88,'#24170e'],[1,'#1a110a']])}));
+      m.position.y=3.1;scene.add(m);});
+    flat(new T.CircleGeometry(18,160),'#2e1f13',0);
+    flat(new T.RingGeometry(14.1,16.1,160),'#6e2a1c',.01);
+    [14.1,16.1].forEach(r=>flat(new T.RingGeometry(r-.05,r+.05,160),'#c59a45',.02));
+    flat(new T.CircleGeometry(18,160),'#1c120b',6.2,T.BackSide);
+    const glow=tex(256,512,g=>{g.translate(128,170);g.scale(1,1.5);const q=g.createRadialGradient(0,0,0,0,0,128);
+      q.addColorStop(0,'rgba(255,205,130,.75)');q.addColorStop(.4,'rgba(255,195,120,.3)');q.addColorStop(1,'rgba(255,190,110,0)');g.fillStyle=q;g.fillRect(-128,-128,256,256);});
+    geo={glow:new T.PlaneGeometry(PW*1.9,PH*1.6),frame:new T.BoxGeometry(PW+.14,PH+.14,.08),pic:new T.PlaneGeometry(PW,PH)};
+    glowM=basic({map:glow,transparent:true,depthWrite:false});goldM=basic({color:'#c9a04a'});
+  }
+
+  /* ภาพในกรอบ: รูป + ป้ายชื่อ + เครื่องหมายถูกเมื่อติ๊กไว้ */
+  function paint(m){
+    const r=m.userData.row,g=m.userData.cv.getContext('2d'),w=567,h=756,f='Sarabun,"Leelawadee UI",Tahoma,sans-serif';
+    g.fillStyle='#d9cfba';g.fillRect(0,0,w,h);
+    const im=m.userData.img;
+    if(im){const s=Math.max(w/im.width,(h-140)/im.height);g.drawImage(im,(w-im.width*s)/2,(h-140-im.height*s)/2,im.width*s,im.height*s);}
+    else{g.fillStyle='#9a8f7a';g.beginPath();g.ellipse(w/2,230,100,125,0,0,7);g.fill();g.beginPath();g.moveTo(70,h-140);g.quadraticCurveTo(w/2,230,w-70,h-140);g.fill();}
+    g.fillStyle=PCOL[r.province]||'#555';g.fillRect(0,h-140,w,140);
+    g.fillStyle='#fff';g.textAlign='center';g.font='700 42px '+f;g.fillText(r.name||'(ยังไม่มีชื่อ)',w/2,h-80,w-30);
+    g.font='32px '+f;g.fillText(r.temple||'',w/2,h-28,w-30);
+    if(r.on){g.fillStyle='#e8c46a';g.beginPath();g.arc(w-60,60,44,0,7);g.fill();g.strokeStyle='#2a1d12';g.lineWidth=12;g.beginPath();g.moveTo(w-82,62);g.lineTo(w-64,80);g.lineTo(w-36,42);g.stroke();}
+    m.material.map.needsUpdate=true;
+  }
+  const sigOf=r=>[r.name,r.temple,r.province,r.on,r.photo&&r.photo.length].join('|');
+  function refreshFrame(k){
+    const m=frames.get(k).userData.pic,r=row(k);if(!r)return;
+    const sig=sigOf(r);if(sig===m.userData.sig)return;m.userData.sig=sig;m.userData.row=r;
+    if(r.photo!==m.userData.photo){m.userData.photo=r.photo;m.userData.img=null;
+      if(safeImg(r.photo))loadImg(r.photo).then(im=>{if(m.userData.photo===r.photo&&!m.userData.dead){m.userData.img=im;paint(m);}}).catch(()=>{});}
+    paint(m);
+  }
+  function makeFrame(k){
+    const outer=k%2===0,rad=outer?17.86:12.34,a=angle(k),g=new T.Group();
+    g.position.set(rad*Math.cos(a),0,rad*Math.sin(a));
+    g.lookAt(outer?0:2*g.position.x,0,outer?0:2*g.position.z);
+    const l=new T.Mesh(geo.glow,glowM);l.position.set(0,PY+.5,-.02);
+    const fr=new T.Mesh(geo.frame,goldM);fr.position.set(0,PY,.04);
+    const c=document.createElement('canvas');c.width=567;c.height=756;
+    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=R.capabilities.getMaxAnisotropy();
+    const p=new T.Mesh(geo.pic,basic({map:t}));p.position.set(0,PY,.085);p.userData={k,cv:c};
+    g.add(l,fr,p);g.userData.pic=p;scene.add(g);return g;
+  }
+  function drop(k){const g=frames.get(k),p=g.userData.pic;p.userData.dead=true;p.material.map.dispose();p.material.dispose();scene.remove(g);frames.delete(k);}
+  /* สร้างเฉพาะกรอบที่อยู่ใกล้กล้อง จึงรองรับหลายร้อยองค์ได้ */
+  function stream(){
+    for(let k=0;k<ids.length;k++){
+      const d=pose.th-angle(k),near=d>-.7&&d<2.3;
+      if(near){if(!frames.has(k))frames.set(k,makeFrame(k));refreshFrame(k);}
+      else if(frames.has(k))drop(k);
+    }
+  }
+  function goTo(to){glide={from:{...pose},to,t0:performance.now(),dur:still?1:950};}
+  function counts(){
+    const n=S.rows.filter(r=>r.on).length;$('#hallTicks').textContent=n?`ติ๊กไว้ ${n} องค์`:'';
+  }
+  function info(){
+    const el=$('#hallInfo'),r=focus<0?null:row(focus);el.hidden=!r;if(!r)return;
+    el.replaceChildren();
+    const add=(tag,text)=>{const x=document.createElement(tag);x.textContent=text;el.append(x);return x;};
+    add('b',r.name);
+    [r.pos,r.temple,[r.amphoe&&'อ.'+String(r.amphoe).replace(/^(อ\.|อำเภอ)\s*/,''),r.province&&'จ.'+r.province].filter(Boolean).join(' '),r.photo?'':'ยังไม่มีรูป'].filter(Boolean).forEach(t=>add('div',t));
+    const tb=add('button',r.on?'✓ ติ๊กไว้แล้ว (กดเพื่อเอาออก)':'ติ๊กเพื่อพิมพ์');tb.type='button';tb.setAttribute('aria-pressed',!!r.on);
+    tb.onclick=()=>{r.on=!r.on;curId=r.id;saveTicks();save();renderList();updatePreview();counts();info();};
+    const cl=add('button','ปิด');cl.type='button';cl.onclick=back;
+  }
+  function open_(k){focus=k;const outer=k%2===0,dist=innerWidth<innerHeight?5:3.4;
+    goTo({th:angle(k),r:outer?17.86-dist:12.34+dist,yaw:outer?Math.PI/2:-Math.PI/2,y:PY,pitch:0});info();}
+  function back(){if(focus<0)return;focus=-1;target=clampTh(pose.th+.34);goTo({th:target,...WALK});info();}
+  function walk(d){if(focus>=0){back();return;}target=clampTh(target+d);}
+  function reset(){
+    [...frames.keys()].forEach(drop);
+    ids=visible().map(r=>r.id);focus=-1;glide=null;target=START;pose={th:START,...WALK};
+    $$('#hallProv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===FLT.prov));
+    $('#hallCount').textContent=ids.length?ids.length+' องค์ • กดที่กรอบเพื่อดูใกล้':'ไม่มีรายชื่อตามตัวกรองนี้';
+    $('#hallName').textContent='';info();counts();
+  }
+  function size(){if(!R)return;const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=cam.aspect<1?70:56;cam.updateProjectionMatrix();}
+  function frame(now){
+    if(box.hidden)return;
+    const dt=Math.max(0,(now-last)/1000);last=now;
+    if(glide){const t=clamp((now-glide.t0)/glide.dur,0,1),e=1-(1-t)**3;
+      for(const k in pose)pose[k]=glide.from[k]+(glide.to[k]-glide.from[k])*e;
+      if(t===1)glide=null;}
+    else if(focus<0)pose={th:pose.th+(target-pose.th)*(still?1:1-Math.exp(-dt/.36)),...WALK};
+    stream();
+    const c=Math.cos(pose.th),s=Math.sin(pose.th),x=pose.r*c,z=pose.r*s;
+    cam.position.set(x,pose.y,z);
+    cam.lookAt(x+Math.cos(pose.yaw)*s+Math.sin(pose.yaw)*c,pose.y+pose.pitch,z-Math.cos(pose.yaw)*c+Math.sin(pose.yaw)*s);
+    const near=row(clamp(focus>=0?focus:Math.round((START-pose.th)/STEP)*2,0,Math.max(ids.length-1,0)));
+    const name=near?near.province||'ไม่ระบุจังหวัด':'';if($('#hallName').textContent!==name)$('#hallName').textContent=name;
+    R.render(scene,cam);raf=requestAnimationFrame(frame);
+  }
+  async function show(){
+    if(loading||!box.hidden)return;
+    box.hidden=false;$('#hallWait').hidden=false;$('#hallWait').textContent='กำลังเปิดหอทำเนียบ…';
+    try{
+      if(!R){loading=true;T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+        if(box.hidden||document.body.classList.contains('locked'))return;build();}
+      $('#hallWait').hidden=true;reset();size();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
+      $('#hallClose').focus();
+    }catch(e){R=null;$('#hallWait').textContent='เปิดฉาก 3 มิติไม่ได้ ตรวจสอบอินเทอร์เน็ต หรือลองเบราว์เซอร์อื่น';}
+    finally{loading=false;}
+  }
+  /* ปิดแล้วทิ้งกรอบทั้งหมด ไม่ให้ชื่อและรูปค้างอยู่ */
+  function close(){
+    box.hidden=true;cancelAnimationFrame(raf);if(R){[...frames.keys()].forEach(drop);R.clear();}
+    ids=[];focus=-1;$('#hallInfo').replaceChildren();$('#hallInfo').hidden=true;$('#hallName').textContent='';
+  }
+
+  $('#btnHall').onclick=show;
+  /* ป้ายอีเวนต์: ปิดแล้วจำไว้ในเครื่องนี้ ไม่ขึ้นซ้ำ */
+  $('#eventGo').onclick=show;
+  try{if(localStorage.getItem('monkcards-event-hall'))$('#eventBar').hidden=true;}catch(e){}
+  $('#eventClose').onclick=()=>{$('#eventBar').hidden=true;try{localStorage.setItem('monkcards-event-hall','1');}catch(e){}};
+  $('#hallClose').onclick=close;
+  $('#hallProv').onclick=e=>{const b=e.target.closest('button');if(!b)return;FLT.prov=b.dataset.p;applyFlt();if(R)reset();};
+  $('#hallBack').onclick=()=>walk(STEP*2);
+  $('#hallFwd').onclick=()=>walk(-STEP*2);
+  $('#hallPrint').onclick=()=>{
+    if(!S.rows.some(r=>r.on)){msg('ยังไม่ได้ติ๊กองค์ใด กดที่กรอบแล้วกด “ติ๊กเพื่อพิมพ์” ก่อน');return;}
+    close();$('#btnPv').click();
+  };
+  box.addEventListener('wheel',e=>walk(-e.deltaY*(e.deltaMode?33:1)*.0011),{passive:true});
+  cv.onpointerdown=e=>{down={x:e.clientX,y:e.clientY,at:target,moved:false};cv.setPointerCapture(e.pointerId);};
+  cv.onpointermove=e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;
+    if(Math.hypot(dx,dy)>6&&!down.moved){down.moved=true;back();down.at=target;}
+    if(down.moved)target=clampTh(down.at+(Math.abs(dx)>Math.abs(dy)?dx:dy)*.0028);};
+  cv.onpointerup=e=>{
+    if(down&&!down.moved&&R){const q=cv.getBoundingClientRect(),ray=new T.Raycaster();
+      ray.setFromCamera({x:(e.clientX-q.left)/q.width*2-1,y:1-(e.clientY-q.top)/q.height*2},cam);
+      const hit=ray.intersectObjects([...frames.values()].map(g=>g.userData.pic))[0];
+      if(hit)open_(hit.object.userData.k);else back();}
+    down=null;};
+  cv.onpointercancel=()=>down=null;
+  document.addEventListener('keydown',e=>{
+    if(box.hidden||$$('.modal').some(m=>!m.hidden))return;
+    if(e.key==='Escape'){if(focus>=0)back();else close();}
+    else if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();walk(-STEP);}
+    else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();walk(STEP);}
+  });
+  window.addEventListener('resize',size);
+  return{close};
+})();
 
 /* ================= init ================= */
 document.addEventListener('keydown',e=>{
